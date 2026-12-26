@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jurnal vocal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6feb">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#6b7385;--line:#dfe3ea;--acc:#1f6feb;--accink:#fff;--rec:#d6336c;--ok:#1a7f4b;--warn:#b25e00;--err:#c0262d;--chip:#eef1f6}
+@media(prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d222a;--ink:#e8ebf0;--mute:#9aa3b2;--line:#2c333d;--acc:#4c8dff;--accink:#fff;--rec:#f06595;--ok:#4cc38a;--warn:#e0a040;--err:#ff6b6b;--chip:#272d37}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:18px;margin:0;flex:1}
+h2{font-size:14px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--chip);color:var(--mute)}
+.pill:empty{display:none}
+.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button.rec{background:var(--rec);color:#fff;border-color:var(--rec);font-weight:600;padding:8px 16px}
+button.rec.on{animation:pulse 1.2s infinite}
+button:disabled{opacity:.5;cursor:default}
+@keyframes pulse{50%{opacity:.7}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.langs button.sel{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.meter{flex:1;min-width:120px;height:8px;background:var(--chip);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
+.live{min-height:38px;border:1px dashed var(--line);border-radius:7px;padding:6px 9px;margin:10px 0;color:var(--mute)}
+.live b{color:var(--ink);font-weight:400}
+input[type=text],input[type=date],input[type=search],select,textarea{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 8px}
+textarea{width:100%;min-height:110px;resize:vertical}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--chip);border-radius:99px;padding:2px 10px;font-size:12px;cursor:pointer;border:0}
+.hint{color:var(--mute);font-size:12px;margin-top:6px}
+.note{min-height:18px;font-size:12px;margin-top:6px}
+.note.err{color:var(--err)}.note.ok{color:var(--ok)}.note.warn{color:var(--warn)}
+.banner{border:1px solid var(--warn);color:var(--warn);border-radius:8px;padding:8px 10px;margin-bottom:12px;display:none}
+.day{display:flex;align-items:center;gap:8px;margin:14px 0 6px;font-weight:600}
+.entry{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.entry .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:4px}
+.entry .txt{white-space:pre-wrap;user-select:text}
+.badge{background:var(--chip);border-radius:5px;padding:0 6px;font-weight:600}
+.entry .acts{margin-left:auto;display:flex;gap:6px}
+.entry .acts button{padding:1px 8px;font-size:12px}
+details summary{cursor:pointer;color:var(--mute)}
+details label{display:block;margin:6px 0}
+@media(max-width:640px){.wrap{padding:8px}h1{font-size:16px}button.rec{width:100%;padding:14px 16px;font-size:16px;order:-1}.kbd{display:none}.meter{order:-1;flex-basis:100%}textarea{min-height:140px}}
+code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-all}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Jurnal vocal</h1>
+  <span class="pill" id="folderPill">folder: neconectat</span>
+</header>
+
+<div class="banner" id="banner"></div>
+
+<section class="card">
+  <h2>Dictare</h2>
+  <div class="row">
+    <div class="row langs" id="langs"></div>
+    <button class="rec" id="btnRec">● Înregistrează (F2)</button>
+    <div class="meter"><i id="meter"></i></div>
+  </div>
+  <div class="live" id="live">Apasă „Înregistrează” și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.</div>
+
+  <div class="row" style="margin-bottom:8px">
+    <label for="topicIn">Temă:</label>
+    <input type="text" id="topicIn" list="topicList" placeholder="Necategorizat" style="flex:1;min-width:180px" autocomplete="off">
+    <datalist id="topicList"></datalist>
+    <div class="chips" id="topicChips"></div>
+  </div>
+  <textarea id="draft" placeholder="Textul dictat apare aici; îl poți corecta înainte de salvare."></textarea>
+  <div class="row" style="margin-top:8px">
+    <button class="primary" id="btnSave">Salvează (Ctrl+Enter)</button>
+    <button id="btnClear">Șterge ciorna</button>
+    <span class="pill" id="stamp"></span><span class="pill warn" id="pending"></span>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="hint kbd">Taste: F2 pornește/oprește · Alt+1…5 schimbă limba (RO, EN, DE, FR, RU) · Ctrl+Enter salvează. Tema se rostește la început: „temă / topic / Thema / thème / тема” + denumirea, apoi pauză.</div>
+  <details style="margin-top:10px"><summary>Setări</summary>
+    <label>Nume dispozitiv (în numele fișierului): <input type="text" id="setDevice" size="14"></label>
+    <label>Stocare: <select id="setStore">
+      <option value="local">Folder local (laptop / desktop, Edge sau Chrome)</option>
+      <option value="onedrive">OneDrive personal, direct (orice dispozitiv)</option></select></label>
+    <div id="boxLocal"><button id="btnFolder">Alege / schimbă folderul</button></div>
+    <div id="boxOD" style="display:none">
+      <label>Client ID Microsoft: <input type="text" id="setClient" size="38" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"></label>
+      <div class="hint">Redirect URI înregistrat în Microsoft Entra (tip „Single-page application”): <code id="redirUri"></code></div>
+      <div class="row" style="margin-top:6px"><button id="btnLogin">Conectează-te la OneDrive</button> <button id="btnLogout">Deconectează</button></div>
+    </div>
+    <label><input type="checkbox" id="setPunct"> Majusculă și punct la fiecare pauză de vorbire</label>
+    <label><input type="checkbox" id="setXlsx"> Actualizează și Excel-ul lunar (Jurnal_AAAA-LL.xlsx) la fiecare salvare</label>
+    <label><input type="checkbox" id="setAuto"> Salvare automată la oprirea înregistrării</label>
+  </details>
+</section>
+
+<section class="card">
+  <h2>Jurnal <span class="pill" id="count"></span></h2>
+  <div class="row" style="margin-bottom:8px">
+    <input type="search" id="fSearch" placeholder="Caută în text/temă" style="flex:1;min-width:150px">
+    <select id="fTopic"><option value="">Toate temele</option></select>
+    <select id="fLang"><option value="">Toate limbile</option></select>
+    <input type="date" id="fFrom" title="De la"><input type="date" id="fTo" title="Până la">
+    <button id="btnCopyAll">Copiază vizibilele</button>
+    <button id="btnCopyAllTxt">Doar text</button>
+    <button id="btnReload">Reîncarcă din folder</button>
+    <button id="btnXlsxAll">Reconstruiește Excel</button>
+  </div>
+  <div id="list"></div>
+  <button id="btnMore" style="display:none">Arată mai multe</button>
+</section>
+</div>
+
+<script>
+/* LOGIC-START */
+const LANGS = {
+  ro:{code:'ro-RO',label:'RO',name:'Română'},
+  en:{code:'en-US',label:'EN',name:'English'},
+  de:{code:'de-DE',label:'DE',name:'Deutsch'},
+  fr:{code:'fr-FR',label:'FR',name:'Français'},
+  ru:{code:'ru-RU',label:'RU',name:'Русский'}
+};
+const KEYWORDS = {
+  ro:['temă','tema','subiect'], en:['topic','theme','subject'],
+  de:['thema','betreff'], fr:['thème','theme','sujet'], ru:['тема','тему']
+};
+const SEP = ' · ';
+const norm = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const cap = s => s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s;
+const cleanWord = w => w.replace(/^[\s:,.;!?"'«»„”()\-–—]+|[\s:,.;!?"'«»„”()\-–—]+$/g,'');
+const splitWords = s => s.trim().split(/\s+/).filter(Boolean);
+const cleanTopic = t => (t||'').replace(/[\r\n·]+/g,' ').replace(/\s+/g,' ').trim();
+const safeDevice = d => (d||'laptop').trim().replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^-+|-+$/g,'') || 'laptop';
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hms = d => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+
+/* Separă tema rostită („temă X”) din primul segment de vorbire. */
+function parseTopic(segments, lang, known){
+  known = known || [];
+  const none = {topic:'', rest:segments.slice(), found:false};
+  if(!segments.length) return none;
+  const w0 = splitWords(segments[0]);
+  if(!w0.length) return none;
+  const kws = new Set((KEYWORDS[lang]||[]).map(norm));
+  if(!kws.has(norm(cleanWord(w0[0])))) return none;
+  let after = w0.slice(1), tail = segments.slice(1);
+  if(after.length===0 && tail.length){ after = splitWords(tail[0]); tail = tail.slice(1); }
+  if(after.length===0) return none;
+  let n = 0, canon = null;
+  for(const k of known){
+    const kw = splitWords(k);
+    if(kw.length>n && kw.length<=after.length){
+      const cand = after.slice(0,kw.length).map(cleanWord).join(' ');
+      if(norm(cand)===norm(k)){ n = kw.length; canon = k; }
+    }
+  }
+  let topic, left;
+  if(canon){ topic = canon; left = after.slice(n); }
+  else if(after.length<=4){ topic = cap(after.map(cleanWord).filter(Boolean).join(' ')); left = []; }
+  else { topic = cap(after.slice(0,2).map(cleanWord).filter(Boolean).join(' ')); left = after.slice(2); }
+  const m = known.find(k => norm(k)===norm(topic));
+  if(m) topic = m;
+  const rest = (left.length ? [left.join(' ')] : []).concat(tail);
+  return {topic, rest, found:true};
+}
+
+function formatText(segs, punct){
+  return segs.map(s=>s.trim()).filter(Boolean).map(s=>{
+    s = cap(s);
+    if(punct && !/[.!?…:;]$/.test(s)) s += '.';
+    return s;
+  }).join(' ');
+}
+
+/* Markdown: o intrare = antet „## data ora · limbă · temă · dispozitiv” + text. */
+function entryToMd(e){
+  const body = e.text.trim().split('\n').map(l => /^\s*#/.test(l) ? '\\'+l : l).join('\n');
+  return `## ${e.date} ${e.time}${SEP}${e.lang}${SEP}${cleanTopic(e.topic)||'Necategorizat'}${SEP}${cleanTopic(e.device)||'laptop'}\n\n${body}\n\n`;
+}
+function parseMd(md){
+  const out = []; let cur = null;
+  const re = /^## (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?) · (\w{2}) · (.*) · ([^·]*)$/;
+  const flush = () => { if(cur){ cur.text = cur.lines.join('\n').trim(); delete cur.lines; out.push(cur); cur = null; } };
+  for(const raw of md.replace(/\r/g,'').split('\n')){
+    const m = re.exec(raw);
+    if(m){ flush(); cur = {date:m[1], time:m[2].length===5?m[2]+':00':m[2], lang:m[3], topic:m[4].trim(), device:m[5].trim(), lines:[]}; }
+    else if(cur){ cur.lines.push(raw.replace(/^\\(\s*#)/,'$1')); }
+  }
+  flush();
+  return out;
+}
+const sortEntries = a => a.sort((x,y) => (x.date+x.time+x.lang).localeCompare(y.date+y.time+y.lang));
+
+/* Excel (.xlsx) minimal: ZIP fără compresie + XML. Font Aptos Narrow 8. */
+const CRC_T = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c = CRC_T[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){
+  const enc = new TextEncoder(); const chunks = []; const central = []; let offset = 0;
+  for(const f of files){
+    const name = enc.encode(f.name), data = typeof f.data==='string' ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true); lh.setUint16(8,0,true);
+    lh.setUint16(10,0,true); lh.setUint16(12,0x21,true); lh.setUint32(14,crc,true); lh.setUint32(18,data.length,true);
+    lh.setUint32(22,data.length,true); lh.setUint16(26,name.length,true); lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true);
+    ch.setUint16(10,0,true); ch.setUint16(12,0,true); ch.setUint16(14,0x21,true); ch.setUint32(16,crc,true);
+    ch.setUint32(20,data.length,true); ch.setUint32(24,data.length,true); ch.setUint16(28,name.length,true);
+    ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((s,c)=>s+c.length,0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true);
+  end.setUint32(12,cdSize,true); end.setUint32(16,offset,true);
+  const all = chunks.concat(central, [new Uint8Array(end.buffer)]);
+  const total = all.reduce((s,c)=>s+c.length,0); const out = new Uint8Array(total); let p = 0;
+  for(const c of all){ out.set(c,p); p += c.length; }
+  return out;
+}
+const xesc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function serial(date, time){
+  const [y,m,d] = date.split('-').map(Number); const [h,mi,s] = time.split(':').map(Number);
+  return { day: Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5), frac: ((h*3600)+(mi*60)+(s||0))/86400 };
+}
+function buildXlsx(entries){
+  const rows = sortEntries(entries.slice());
+  const hdr = ['Data','Ora','Limba','Temă','Text','Dispozitiv'];
+  const cols = 'ABCDEF';
+  let sd = '<row r="1">' + hdr.map((h,i)=>`<c r="${cols[i]}1" s="1" t="inlineStr"><is><t>${xesc(h)}</t></is></c>`).join('') + '</row>';
+  rows.forEach((e,i)=>{
+    const r = i+2, sv = serial(e.date, e.time);
+    const t = (c,s,v) => `<c r="${c}${r}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+    sd += `<row r="${r}"><c r="A${r}" s="2"><v>${sv.day}</v></c><c r="B${r}" s="3"><v>${sv.frac.toFixed(8)}</v></c>`
+        + t('C',0,e.lang) + t('D',0,e.topic) + t('E',4,e.text.slice(0,32000)) + t('F',0,e.device) + '</row>';
+  });
+  const last = rows.length+1;
+  const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="11"/><cols><col min="1" max="1" width="11" customWidth="1"/><col min="2" max="2" width="8" customWidth="1"/><col min="3" max="3" width="6" customWidth="1"/><col min="4" max="4" width="24" customWidth="1"/><col min="5" max="5" width="100" customWidth="1"/><col min="6" max="6" width="12" customWidth="1"/></cols><sheetData>${sd}</sheetData><autoFilter ref="A1:F${last}"/></worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/><numFmt numFmtId="165" formatCode="hh:mm:ss"/></numFmts><fonts count="2"><font><sz val="8"/><name val="Aptos Narrow"/><family val="2"/></font><font><b/><sz val="8"/><name val="Aptos Narrow"/><family val="2"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const R = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const RD = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  return zipStore([
+    {name:'[Content_Types].xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+    {name:'_rels/.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${R}"><Relationship Id="rId1" Type="${RD}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}" xmlns:r="${RD}"><sheets><sheet name="Jurnal" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${R}"><Relationship Id="rId1" Type="${RD}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RD}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml', data:styles},
+    {name:'xl/worksheets/sheet1.xml', data:sheet}
+  ]);
+}
+if(typeof module!=='undefined') module.exports = {LANGS,KEYWORDS,norm,parseTopic,formatText,entryToMd,parseMd,buildXlsx,safeDevice,cleanTopic,ymd,hms};
+/* LOGIC-END */
+
+/* ===================== APLICAȚIA ===================== */
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => {
+  const e = document.createElement(tag);
+  if(props) for(const [k,v] of Object.entries(props)){
+    if(k==='class') e.className = v; else if(k==='text') e.textContent = v;
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for(const c of kids){ if(c==null) continue; e.append(c.nodeType ? c : document.createTextNode(c)); }
+  return e;
+};
+const HAS_FS = !!window.showDirectoryPicker;
+const ANDROID = /Android/i.test(navigator.userAgent);
+const DEF = {device:'laptop', deviceSet:false, punct:true, xlsx:HAS_FS, autosave:false, lang:'ro',
+  store: HAS_FS ? 'local' : 'onedrive', clientId:''};
+const S = {set:{...DEF}, entries:[], dir:null, pendingDir:null, wantListening:false, listening:false,
+  rec:null, committed:[], cur:[], interim:'', base:'', topicEdited:false, startedAt:null,
+  stream:null, ctx:null, an:null, quick:0, silent:0, lastStart:0, limit:100, flushing:false};
+try{ Object.assign(S.set, JSON.parse(localStorage.getItem('jv_settings')||'{}')); }catch(e){}
+const saveSet = () => { try{ localStorage.setItem('jv_settings', JSON.stringify(S.set)); }catch(e){} };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const isOD = () => S.set.store === 'onedrive';
+
+/* --- IndexedDB: handle de folder, coadă offline, cache OneDrive --- */
+const idb = () => new Promise((res,rej)=>{ const r=indexedDB.open('jurnalvocal',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+const idbGet = async k => { const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('kv').objectStore('kv').get(k); t.onsuccess=()=>res(t.result); t.onerror=()=>rej(t.error); }); };
+const idbSet = async (k,v) => { const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); };
+
+/* --- mesaje --- */
+let noteTimer;
+function note(msg, kind){
+  const n = $('note'); n.textContent = msg; n.className = 'note ' + (kind||'');
+  clearTimeout(noteTimer); if(kind!=='err') noteTimer = setTimeout(()=>{ n.textContent=''; }, 7000);
+}
+function banner(msg){ const b=$('banner'); b.style.display = msg ? 'block' : 'none'; b.textContent = msg||''; }
+
+/* --- limbi --- */
+function renderLangs(){
+  const box = $('langs'); box.textContent = '';
+  Object.entries(LANGS).forEach(([k,v],i)=>{
+    box.append(el('button',{class:k===S.set.lang?'sel':'',title:`${v.name} (Alt+${i+1})`,onclick:()=>setLang(k)},v.label));
+  });
+}
+function setLang(k){
+  if(S.set.lang===k) return;
+  const was = S.wantListening;
+  if(was) stopRec();
+  S.set.lang = k; saveSet(); renderLangs();
+  if(was) setTimeout(()=>startRec(), 500);
+}
+
+/* --- microfon + indicator de nivel --- */
+async function openMic(){
+  if(S.stream) return;
+  S.stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  S.ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const src = S.ctx.createMediaStreamSource(S.stream);
+  S.an = S.ctx.createAnalyser(); S.an.fftSize = 512; src.connect(S.an);
+  const buf = new Uint8Array(S.an.fftSize);
+  (function loop(){
+    if(!S.an) return;
+    S.an.getByteTimeDomainData(buf); let m=0;
+    for(const v of buf) m = Math.max(m, Math.abs(v-128));
+    $('meter').style.width = Math.min(100, m/128*220) + '%';
+    requestAnimationFrame(loop);
+  })();
+}
+function closeMic(){
+  if(S.stream){ S.stream.getTracks().forEach(t=>t.stop()); S.stream=null; }
+  if(S.ctx){ S.ctx.close().catch(()=>{}); S.ctx=null; }
+  S.an = null; $('meter').style.width = '0';
+}
+
+/* --- recunoaștere vocală --- */
+function knownTopics(){
+  const m = new Map();
+  for(const e of S.entries){ const o = m.get(e.topic)||{n:0,last:''}; o.n++; if((e.date+e.time)>o.last) o.last=e.date+e.time; m.set(e.topic,o); }
+  return [...m.entries()].sort((a,b)=>b[1].last.localeCompare(a[1].last)).map(x=>x[0]);
+}
+function renderLive(){
+  const live = $('live'); live.textContent = '';
+  const fin = S.committed.concat(S.cur).join(' ');
+  if(!fin && !S.interim && !S.listening){ live.textContent = 'Apasă „Înregistrează” și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.'; return; }
+  live.append(el('b',{},fin+' '), S.interim);
+}
+function applySpeech(){
+  const p = parseTopic(S.committed.concat(S.cur), S.set.lang, knownTopics());
+  if(p.found && !S.topicEdited) $('topicIn').value = p.topic;
+  const body = formatText(p.rest, S.set.punct);
+  $('draft').value = [S.base, body].filter(Boolean).join(' ');
+  renderLive();
+}
+function renderRec(){
+  const b = $('btnRec');
+  b.textContent = S.wantListening ? '■ Oprește' : '● Înregistrează';
+  b.classList.toggle('on', S.wantListening);
+  $('draft').readOnly = S.wantListening;
+}
+async function startRec(){
+  if(S.wantListening) return;
+  if(!SR){ note('Acest browser nu are recunoaștere vocală (folosește Chrome sau Edge). Poți dicta cu microfonul tastaturii în caseta de text.','err'); return; }
+  S.wantListening = true; S.quick = 0; S.silent = 0;
+  if(!S.startedAt) S.startedAt = new Date();
+  S.base = $('draft').value.trim();
+  S.committed = []; S.cur = []; S.interim = '';
+  renderRec(); $('stamp').textContent = S.startedAt.toLocaleString('ro-RO');
+  try{ await openMic(); }catch(e){ note('Microfon: '+(e.name||e)+' — verifică permisiunea browserului.','warn'); }
+  launchRec();
+}
+function launchRec(){
+  if(!S.wantListening) return;
+  const r = new SR(); let got = false;
+  r.lang = LANGS[S.set.lang].code; r.continuous = !ANDROID; r.interimResults = true; r.maxAlternatives = 1;
+  S.rec = r; S.lastStart = Date.now();
+  r.onstart = () => { S.listening = true; renderLive(); };
+  r.onresult = ev => {
+    got = true; S.cur = []; S.interim = '';
+    for(let i=0;i<ev.results.length;i++){
+      const res = ev.results[i];
+      if(res.isFinal) S.cur.push(res[0].transcript.trim()); else S.interim += res[0].transcript;
+    }
+    S.quick = 0; S.silent = 0; applySpeech();
+  };
+  r.onerror = ev => {
+    if(ev.error==='no-speech'||ev.error==='aborted') return;
+    if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){
+      S.wantListening=false; note('Acces refuzat la microfon/serviciul vocal. Edge/Windows: Setări → Confidențialitate → Vorbire → „Recunoaștere vocală online” activată; apoi permite microfonul pentru pagină.','err');
+    } else if(ev.error==='network'){
+      S.wantListening=false; note('Serviciul de recunoaștere nu răspunde (rețea). Verifică internetul sau încearcă în Chrome.','err');
+    } else if(ev.error==='language-not-supported'){
+      S.wantListening=false; note('Limba aleasă nu e acceptată de acest browser.','err');
+    } else note('Eroare recunoaștere: '+ev.error,'warn');
+  };
+  r.onend = () => {
+    S.listening = false;
+    S.committed.push(...S.cur); S.cur = []; S.interim = '';
+    if(S.wantListening){
+      if(!got && ++S.silent >= 3){ S.wantListening=false; note('Oprit automat: trei pauze la rând fără vorbire.','warn'); finishRec(); return; }
+      if(Date.now()-S.lastStart < 700 && ++S.quick >= 4){ S.wantListening=false; note('Recunoașterea se oprește imediat după pornire. Încearcă în Chrome sau verifică microfonul.','err'); finishRec(); return; }
+      setTimeout(launchRec, ANDROID ? 150 : 200);
+    } else finishRec();
+  };
+  try{ r.start(); }catch(e){ note('Nu pot porni recunoașterea: '+e.message,'err'); S.wantListening=false; finishRec(); }
+}
+function stopRec(){
+  if(!S.wantListening) return;
+  S.wantListening = false; renderRec();
+  try{ S.rec && S.rec.stop(); }catch(e){ finishRec(); }
+}
+function finishRec(){
+  S.listening = false; renderRec(); applySpeech(); closeMic();
+  if(S.set.autosave && $('draft').value.trim()) save();
+}
+
+/* ===================== STOCARE LOCALĂ (folder) ===================== */
+async function initDir(){
+  if(!HAS_FS){ banner('Acest browser nu poate scrie direct într-un folder. Alege „OneDrive” la Setări → Stocare.'); return; }
+  let h = null; try{ h = await idbGet('dir'); }catch(e){}
+  if(!h){ banner('Alege folderul în care se salvează jurnalul (Setări → Alege / schimbă folderul), din OneDrive-ul personal.'); renderFolder(); return; }
+  const p = await h.queryPermission({mode:'readwrite'});
+  if(p==='granted'){ S.dir = h; await loadAll(); }
+  else { S.pendingDir = h; banner('Folderul „'+h.name+'” trebuie reautorizat (o dată pe sesiune): apasă pe „folder: neconectat” sus.'); }
+  renderFolder();
+}
+async function pickDir(){
+  try{
+    const h = await window.showDirectoryPicker({id:'jurnalvocal', mode:'readwrite'});
+    await idbSet('dir', h); S.dir = h; S.pendingDir = null; banner(''); await loadAll(); renderFolder();
+  }catch(e){ if(e.name!=='AbortError') note('Folder: '+e.message,'err'); }
+}
+async function reconnectDir(){
+  if(!S.pendingDir) return pickDir();
+  try{
+    const p = await S.pendingDir.requestPermission({mode:'readwrite'});
+    if(p==='granted'){ S.dir = S.pendingDir; S.pendingDir = null; banner(''); await loadAll(); renderFolder(); }
+  }catch(e){ note('Reautorizare: '+e.message,'err'); }
+}
+async function mdFiles(prefix){
+  const out = [];
+  for await (const [name,h] of S.dir.entries()){
+    if(h.kind==='file' && /^\d{4}-\d{2}-\d{2}(?:_\d{6})?_.+\.md$/.test(name) && (!prefix || name.startsWith(prefix))) out.push(h);
+  }
+  return out;
+}
+async function loadAllLocal(){
+  const hs = await mdFiles(), all = [];
+  for(let i=0;i<hs.length;i+=40){
+    const parts = await Promise.all(hs.slice(i,i+40).map(async h => parseMd(await (await h.getFile()).text())));
+    parts.forEach(p => all.push(...p));
+  }
+  S.entries = sortEntries(all); renderAll();
+}
+const entryBase = e => `${e.date}_${e.time.replace(/:/g,'')}_${safeDevice(e.device)}`;
+/* Un fișier pe intrare: AAAA-LL-ZZ_HHMMSS_dispozitiv.md (sufix -2, -3 dacă există deja). */
+async function writeEntryLocal(e){
+  const base = entryBase(e);
+  let name = base + '.md', n = 1;
+  for(;;){
+    try{ await S.dir.getFileHandle(name); n++; name = `${base}-${n}.md`; }
+    catch(err){ if(err.name==='NotFoundError') break; throw err; }
+  }
+  const fh = await S.dir.getFileHandle(name, {create:true});
+  const w = await fh.createWritable(); await w.write(entryToMd(e)); await w.close();
+  return name;
+}
+async function rebuildXlsxLocal(month){
+  const all = [];
+  for(const h of await mdFiles(month)){ const f = await h.getFile(); all.push(...parseMd(await f.text())); }
+  const fh = await S.dir.getFileHandle(`Jurnal_${month}.xlsx`, {create:true});
+  const w = await fh.createWritable(); await w.write(buildXlsx(all)); await w.close();
+  return all.length;
+}
+
+/* ===================== OneDrive personal (Microsoft Graph) ===================== */
+const MS_AUTH = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
+const MS_SCOPE = 'Files.ReadWrite.AppFolder offline_access';
+const GRAPH = 'https://graph.microsoft.com/v1.0';
+const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/,'');
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rnd = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
+const authErr = () => Object.assign(new Error('auth'), {auth:true});
+const isNet = x => x instanceof TypeError;
+const tokLoad = () => { try{ return JSON.parse(localStorage.getItem('jv_tok')||'null'); }catch(e){ return null; } };
+const tokSave = t => { try{ t ? localStorage.setItem('jv_tok', JSON.stringify(t)) : localStorage.removeItem('jv_tok'); }catch(e){} };
+
+async function msLogin(silent){
+  const cid = (S.set.clientId||'').trim();
+  if(!cid){ note('Introdu Client ID în Setări.','err'); document.querySelector('details').open = true; return; }
+  if(!/^https?:$/.test(location.protocol)){ note('Autentificarea Microsoft merge doar din pagina găzduită (https), nu dintr-un fișier local.','err'); return; }
+  const verifier = rnd(48), state = rnd(16);
+  const challenge = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  try{ localStorage.setItem('jv_pkce', JSON.stringify({verifier, state, redirect:redirectUri()})); }catch(e){}
+  const q = new URLSearchParams({client_id:cid, response_type:'code', redirect_uri:redirectUri(), response_mode:'query',
+    scope:MS_SCOPE, state, code_challenge:challenge, code_challenge_method:'S256'});
+  if(silent) q.set('prompt','none');
+  location.href = MS_AUTH + '/authorize?' + q;
+}
+async function tokenReq(params){
+  const r = await fetch(MS_AUTH + '/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(params)});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw Object.assign(new Error(j.error_description || j.error || ('HTTP '+r.status)), {code:j.error});
+  return {access:j.access_token, refresh:j.refresh_token||null, exp:Date.now()+(j.expires_in||3600)*1000-60000};
+}
+/* Revine din autentificare: ?code=... sau ?error=... în adresă. Returnează 'ok' | 'silent-fail' | 'error' | null. */
+async function msFinishRedirect(){
+  const p = new URLSearchParams(location.search);
+  if(!p.has('code') && !p.has('error')) return null;
+  let saved = null; try{ saved = JSON.parse(localStorage.getItem('jv_pkce')||'null'); }catch(e){}
+  history.replaceState(null, '', location.pathname);
+  if(p.has('error')){
+    const er = p.get('error');
+    if(er==='login_required'||er==='interaction_required'||er==='consent_required') return 'silent-fail';
+    note('Autentificare eșuată: '+(p.get('error_description')||er),'err'); return 'error';
+  }
+  if(!saved || saved.state !== p.get('state')){ note('Răspuns de autentificare neașteptat; reia conectarea.','err'); return 'error'; }
+  try{
+    const t = await tokenReq({client_id:S.set.clientId.trim(), grant_type:'authorization_code', code:p.get('code'),
+      redirect_uri:saved.redirect, code_verifier:saved.verifier, scope:MS_SCOPE});
+    tokSave(t); try{ localStorage.removeItem('jv_pkce'); }catch(e){}
+    note('Conectat la OneDrive.','ok'); return 'ok';
+  }catch(e){ note('Schimbul de token a eșuat: '+e.message,'err'); return 'error'; }
+}
+async function msToken(force){
+  const t = tokLoad();
+  if(!t) throw authErr();
+  if(!force && Date.now() < t.exp) return t.access;
+  if(!t.refresh){ tokSave(null); throw authErr(); }
+  try{
+    const n = await tokenReq({client_id:S.set.clientId.trim(), grant_type:'refresh_token', refresh_token:t.refresh, scope:MS_SCOPE});
+    n.refresh = n.refresh || t.refresh; tokSave(n); return n.access;
+  }catch(e){ if(isNet(e)) throw e; tokSave(null); throw authErr(); }
+}
+async function gfetch(path, opts){
+  opts = opts || {};
+  const url = path.startsWith('http') ? path : GRAPH + path;
+  for(let attempt=0; attempt<2; attempt++){
+    const tok = await msToken(attempt>0);
+    const r = await fetch(url, {...opts, headers:{...(opts.headers||{}), Authorization:'Bearer '+tok}});
+    if(r.status===401 && attempt===0) continue;
+    if(r.status===401){ tokSave(null); throw authErr(); }
+    return r;
+  }
+}
+const httpErr = async r => { let m=''; try{ const j=await r.json(); m=(j.error&&j.error.message)||''; }catch(e){} return Object.assign(new Error('OneDrive '+r.status+(m?': '+m:'')), {status:r.status}); };
+
+async function loadAllGraph(){
+  const items = []; let url = '/me/drive/special/approot/children?$top=200';
+  while(url){
+    const r = await gfetch(url); if(!r.ok) throw await httpErr(r);
+    const j = await r.json(); items.push(...j.value); url = j['@odata.nextLink'] || null;
+  }
+  let cache = {}; try{ cache = (await idbGet('gcache')) || {}; }catch(e){}
+  const names = new Set(), need = [];
+  for(const it of items){
+    if(!it.file || !/^\d{4}-\d{2}-\d{2}(?:_\d{6})?_.+\.md$/.test(it.name)) continue;
+    names.add(it.name); if(!cache[it.name]) need.push(it);
+  }
+  for(let i=0;i<need.length;i+=8){
+    await Promise.all(need.slice(i,i+8).map(async it => {
+      const dl = it['@microsoft.graph.downloadUrl']; let txt;
+      if(dl){ const r = await fetch(dl); if(!r.ok) throw Object.assign(new Error('descărcare '+r.status),{status:r.status}); txt = await r.text(); }
+      else { const r = await gfetch(`/me/drive/items/${it.id}/content`); if(!r.ok) throw await httpErr(r); txt = await r.text(); }
+      cache[it.name] = parseMd(txt);
+    }));
+  }
+  for(const k of Object.keys(cache)) if(!names.has(k)) delete cache[k];
+  try{ await idbSet('gcache', cache); }catch(e){}
+  const pend = await queueGet();
+  S.entries = sortEntries(Object.values(cache).flat().concat(pend)); renderAll();
+}
+async function writeEntryGraph(e){
+  const base = entryBase(e); let name = base + '.md', n = 1;
+  for(;;){
+    const r = await gfetch(`/me/drive/special/approot:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`,
+      {method:'PUT', headers:{'Content-Type':'text/markdown; charset=utf-8'}, body:entryToMd(e)});
+    if(r.status===409 || r.status===412){ n++; name = `${base}-${n}.md`; continue; }
+    if(!r.ok) throw await httpErr(r);
+    try{ const cache = (await idbGet('gcache')) || {}; cache[name] = [e]; await idbSet('gcache', cache); }catch(x){}
+    return name;
+  }
+}
+async function rebuildXlsxGraph(month){
+  await loadAllGraph();
+  const rows = S.entries.filter(e => e.date.startsWith(month));
+  const r = await gfetch(`/me/drive/special/approot:/Jurnal_${month}.xlsx:/content?@microsoft.graph.conflictBehavior=replace`,
+    {method:'PUT', headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}, body:buildXlsx(rows)});
+  if(!r.ok) throw await httpErr(r);
+  return rows.length;
+}
+
+/* --- coadă offline (OneDrive) --- */
+const queueGet = async () => { try{ return (await idbGet('pending')) || []; }catch(e){ return []; } };
+async function queueSet(a){ await idbSet('pending', a); renderPending(a.length); }
+const renderPending = n => { $('pending').textContent = n ? n+' în așteptare' : ''; };
+async function queueFlush(){
+  if(S.flushing || !isOD() || !tokLoad()) return; S.flushing = true;
+  try{
+    const q = await queueGet(); if(!q.length) return;
+    let i = 0;
+    for(; i<q.length; i++){ try{ await writeEntryGraph(q[i]); }catch(x){ if(x.auth || isNet(x)) break; throw x; } }
+    await queueSet(q.slice(i));
+    if(i>0){ note(i+' intrări în așteptare trimise la OneDrive.','ok'); await loadAllGraph(); }
+  }catch(x){ note('Trimitere în așteptare: '+x.message,'warn'); }
+  finally{ S.flushing = false; }
+}
+function handleGraphErr(x){
+  if(x && x.auth){ renderFolder(); banner('Sesiunea OneDrive a expirat: apasă pe „OneDrive: neconectat” sus ca să te reconectezi (durează o secundă).'); }
+  else if(isNet(x)) note('Fără conexiune la internet; intrările noi se păstrează pe dispozitiv.','warn');
+  else note((x && x.message) || String(x),'err');
+}
+
+/* --- distribuitoare după tipul de stocare --- */
+const loadAll = () => isOD() ? loadAllGraph() : loadAllLocal();
+async function reloadFromStore(){
+  if(isOD()){ if(!tokLoad()){ note('Conectează-te mai întâi la OneDrive.','err'); return; } await queueFlush(); await loadAllGraph(); }
+  else { if(!S.dir){ note('Alege folderul.','err'); return; } await loadAllLocal(); }
+  note('Reîncărcat: '+S.entries.length+' intrări.','ok');
+}
+function renderFolder(){
+  const p = $('folderPill');
+  if(isOD()){ const ok = !!tokLoad(); p.textContent = 'OneDrive: ' + (ok ? 'conectat' : 'neconectat'); p.className = 'pill ' + (ok ? 'ok' : 'warn'); }
+  else { p.textContent = S.dir ? 'folder: '+S.dir.name : 'folder: neconectat'; p.className = 'pill ' + (S.dir ? 'ok' : 'warn'); }
+  p.style.cursor = 'pointer';
+}
+
+/* --- salvare --- */
+function resetDraft(){
+  S.committed=[]; S.cur=[]; S.interim=''; S.base=''; S.topicEdited=false; S.startedAt=null;
+  $('draft').value=''; $('topicIn').value=''; $('stamp').textContent=''; renderLive();
+}
+async function save(){
+  if(S.wantListening) stopRec();
+  const text = $('draft').value.trim();
+  if(!text){ note('Nu e nimic de salvat.','warn'); return; }
+  if(!S.set.deviceSet){ document.querySelector('details').open = true; $('setDevice').focus(); note('Mai întâi dă un nume acestui dispozitiv (ex.: birou, laptop, telefon) în Setări și apasă Enter.','err'); return; }
+  if(isOD()){ if(!tokLoad()){ note('Mai întâi conectează-te la OneDrive (apasă „OneDrive: neconectat” sus).','err'); return; } }
+  else if(!S.dir){ note('Mai întâi alege folderul (Setări).','err'); if(S.pendingDir) reconnectDir(); return; }
+  const when = S.startedAt || new Date();
+  const e = {date:ymd(when), time:hms(when), lang:S.set.lang, topic:cleanTopic($('topicIn').value)||'Necategorizat', text, device:S.set.device};
+  try{
+    let name;
+    if(isOD()){
+      try{ name = await writeEntryGraph(e); }
+      catch(x){
+        if(x.auth || isNet(x)){
+          const q = await queueGet(); q.push(e); await queueSet(q);
+          S.entries.push(e); sortEntries(S.entries); resetDraft(); renderAll();
+          note(x.auth ? 'Sesiune OneDrive expirată: intrarea e păstrată pe dispozitiv; reconectează-te (butonul „OneDrive” sus).' : 'Fără conexiune: intrarea e păstrată pe dispozitiv și se trimite la reconectare.','warn');
+          if(x.auth) handleGraphErr(x);
+          return;
+        }
+        throw x;
+      }
+    } else name = await writeEntryLocal(e);
+    S.entries.push(e); sortEntries(S.entries);
+    let msg = 'Salvat: '+name;
+    if(S.set.xlsx){
+      try{ await (isOD() ? rebuildXlsxGraph(e.date.slice(0,7)) : rebuildXlsxLocal(e.date.slice(0,7))); msg += ' · Excel actualizat'; }
+      catch(x){ note(msg+' · Excel NEACTUALIZAT ('+(x.name||x.status||'eroare')+'): dacă e deschis în Excel, închide-l și apasă „Reconstruiește Excel”.','warn'); resetDraft(); renderAll(); return; }
+    }
+    note(msg,'ok'); resetDraft(); renderAll();
+  }catch(x){ note('Salvare eșuată: '+x.message,'err'); }
+}
+
+/* --- listă, filtre, copiere --- */
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); }
+  catch(e){ const a=el('textarea'); a.value=t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+  note('Copiat în clipboard.','ok');
+}
+const fmtEntry = (e,withHdr) => withHdr ? `${e.date} ${e.time.slice(0,5)} · ${e.topic} · ${e.lang}\n${e.text}` : e.text;
+function filtered(){
+  const q = norm($('fSearch').value), t = $('fTopic').value, l = $('fLang').value, a = $('fFrom').value, b = $('fTo').value;
+  return S.entries.filter(e => (!t||e.topic===t) && (!l||e.lang===l) && (!a||e.date>=a) && (!b||e.date<=b) && (!q||norm(e.text+' '+e.topic).includes(q)));
+}
+function fillSelects(){
+  const t = $('fTopic'), cur = t.value; t.textContent=''; t.append(el('option',{value:''},'Toate temele'));
+  [...new Set(S.entries.map(e=>e.topic))].sort((a,b)=>a.localeCompare(b)).forEach(x=>t.append(el('option',{value:x},x)));
+  t.value = cur;
+  const l = $('fLang'), cl = l.value; l.textContent=''; l.append(el('option',{value:''},'Toate limbile'));
+  Object.entries(LANGS).forEach(([k,v])=>l.append(el('option',{value:k},v.label)));
+  l.value = cl;
+  const dl = $('topicList'); dl.textContent='';
+  const kt = knownTopics(); kt.forEach(x=>dl.append(el('option',{value:x})));
+  const ch = $('topicChips'); ch.textContent='';
+  kt.slice(0,8).forEach(x=>ch.append(el('button',{class:'chip',onclick:()=>{ $('topicIn').value=x; S.topicEdited=true; }},x)));
+}
+function renderList(){
+  const list = $('list'); list.textContent='';
+  const rows = filtered().slice().reverse();
+  $('count').textContent = rows.length + ' / ' + S.entries.length;
+  let day = '';
+  rows.slice(0,S.limit).forEach(e=>{
+    if(e.date!==day){
+      day = e.date; const d = day;
+      list.append(el('div',{class:'day'}, d, el('button',{class:'chip',onclick:()=>copyText(rows.filter(r=>r.date===d).reverse().map(r=>fmtEntry(r,true)).join('\n\n'))},'Copiază ziua')));
+    }
+    list.append(el('div',{class:'entry'},
+      el('div',{class:'meta'}, e.time.slice(0,5), el('span',{class:'badge'},e.lang.toUpperCase()),
+        el('button',{class:'chip',onclick:()=>{ $('fTopic').value=e.topic; renderList(); }},e.topic), e.device,
+        el('span',{class:'acts'}, el('button',{onclick:()=>copyText(fmtEntry(e,false))},'Copiază'), el('button',{onclick:()=>copyText(fmtEntry(e,true))},'Cu antet'))),
+      el('div',{class:'txt'}, e.text)));
+  });
+  $('btnMore').style.display = rows.length>S.limit ? 'inline-block' : 'none';
+}
+function renderAll(){ fillSelects(); renderList(); }
+
+/* --- setări și evenimente --- */
+function renderStoreUi(){
+  $('setStore').value = S.set.store;
+  $('boxLocal').style.display = isOD() ? 'none' : 'block';
+  $('boxOD').style.display = isOD() ? 'block' : 'none';
+  $('redirUri').textContent = redirectUri();
+  $('setClient').value = S.set.clientId || '';
+  const opt = $('setStore').querySelector('option[value="local"]'); if(opt) opt.disabled = !HAS_FS;
+}
+$('btnRec').onclick = () => S.wantListening ? stopRec() : startRec();
+$('btnSave').onclick = save;
+$('btnClear').onclick = () => { if(S.wantListening) stopRec(); resetDraft(); };
+$('btnFolder').onclick = pickDir;
+$('folderPill').onclick = () => { if(isOD()){ if(!tokLoad()) msLogin(false); } else if(!S.dir) reconnectDir(); };
+$('btnLogin').onclick = () => msLogin(false);
+$('btnLogout').onclick = () => { tokSave(null); renderFolder(); note('Deconectat de la OneDrive.','ok'); };
+$('btnMore').onclick = () => { S.limit += 100; renderList(); };
+$('btnCopyAll').onclick = () => copyText(filtered().map(e=>fmtEntry(e,true)).join('\n\n'));
+$('btnCopyAllTxt').onclick = () => copyText(filtered().map(e=>e.text).join('\n\n'));
+$('btnReload').onclick = () => reloadFromStore().catch(handleGraphErr);
+$('btnXlsxAll').onclick = async () => {
+  try{
+    if(isOD()){ if(!tokLoad()){ note('Conectează-te la OneDrive.','err'); return; } await loadAllGraph(); }
+    else if(!S.dir){ note('Alege folderul.','err'); return; }
+    const months = [...new Set(S.entries.map(e=>e.date.slice(0,7)))];
+    for(const m of months) await (isOD() ? rebuildXlsxGraph(m) : rebuildXlsxLocal(m));
+    note('Excel reconstruit pentru '+months.length+' luni.','ok');
+  }catch(x){ if(x.auth) handleGraphErr(x); else note('Excel: '+(x.name||x.status||x.message)+' — închide fișierul în Excel și reîncearcă.','err'); }
+};
+['fSearch','fTopic','fLang','fFrom','fTo'].forEach(id=>$(id).addEventListener('input',()=>{ S.limit=100; renderList(); }));
+$('topicIn').addEventListener('input',()=>{ S.topicEdited = true; });
+$('setDevice').onchange = e => { S.set.device = e.target.value.trim()||'laptop'; S.set.deviceSet = true; saveSet(); note('Nume dispozitiv: '+S.set.device,'ok'); };
+$('setStore').onchange = e => { S.set.store = e.target.value; saveSet(); location.reload(); };
+$('setClient').onchange = e => { S.set.clientId = e.target.value.trim(); saveSet(); };
+$('setPunct').onchange = e => { S.set.punct = e.target.checked; saveSet(); };
+$('setXlsx').onchange = e => { S.set.xlsx = e.target.checked; saveSet(); };
+$('setAuto').onchange = e => { S.set.autosave = e.target.checked; saveSet(); };
+document.addEventListener('keydown', e => {
+  if(e.key==='F2'){ e.preventDefault(); S.wantListening ? stopRec() : startRec(); }
+  else if(e.ctrlKey && e.key==='Enter'){ e.preventDefault(); save(); }
+  else if(e.altKey && /^[1-5]$/.test(e.key)){ e.preventDefault(); setLang(Object.keys(LANGS)[+e.key-1]); }
+});
+window.addEventListener('online', () => { if(isOD()) queueFlush(); });
+
+/* --- pornire --- */
+async function initStore(){
+  renderStoreUi(); renderFolder();
+  const p = await queueGet(); renderPending(p.length);
+  if(!isOD()){ await initDir(); return; }
+  if(!(S.set.clientId||'').trim()){ banner('Pentru OneDrive: deschide Setări și introdu Client ID-ul aplicației Microsoft.'); document.querySelector('details').open = true; return; }
+  const res = await msFinishRedirect();
+  let silentTried = false; try{ silentTried = Date.now() - Number(localStorage.getItem('jv_silent')||0) < 60000; }catch(e){}
+  if(!tokLoad()){
+    if(res!=='error' && res!=='silent-fail' && !silentTried && localStorage.getItem('jv_had')){   // a mai fost conectat: reconectare silențioasă
+      try{ localStorage.setItem('jv_silent', String(Date.now())); }catch(e){}
+      return msLogin(true);
+    }
+    renderFolder(); banner('Conectează-te la OneDrive: apasă „OneDrive: neconectat” sus.'); return;
+  }
+  try{ localStorage.setItem('jv_had','1'); }catch(e){}
+  banner(''); renderFolder();
+  try{ await queueFlush(); await loadAllGraph(); }catch(x){ handleGraphErr(x); }
+}
+$('setDevice').value = S.set.device; $('setPunct').checked = S.set.punct; $('setXlsx').checked = S.set.xlsx; $('setAuto').checked = S.set.autosave;
+renderLangs(); renderRec(); renderAll();
+if(!SR) banner('Acest browser nu are recunoaștere vocală. Folosește Chrome sau Edge (sau dictează cu microfonul tastaturii în caseta de text).');
+initStore().catch(e => note('Inițializare: '+e.message,'err'));
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

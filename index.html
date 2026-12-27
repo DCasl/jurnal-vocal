@@ -945,7 +945,7 @@ function wStart(){
   W.w = new Worker('asr-worker.js', {type:'module'});
   W.w.onmessage = ev => {
     const m = ev.data;
-    if(m.type==='progress'){ W.onProg && W.onProg(m); }
+    if(m.type==='progress'){ W.lastFile = m.file; W.onProg && W.onProg(m); }
     else if(m.type==='ready'){ W.ready = true; W.info = m.info; W.loadRes && W.loadRes(m.info); }
     else if(m.type==='result'){ const p = W.pend.get(m.id); if(p){ W.pend.delete(m.id); p.res(m); } }
     else if(m.type==='error'){
@@ -982,11 +982,13 @@ function renderEngine(){
   $('engProg').style.display = 'none';
   if(ready){ const d = W.info ? W.info.device+' · '+(typeof W.info.dtype==='object' ? Object.values(W.info.dtype)[0] : W.info.dtype) : ''; $('engText').textContent = 'Whisper pregătit ('+d+'). Frazele se transcriu după fiecare pauză de ~1 s.'; }
   else $('engText').textContent = localStorage.getItem(modelKey()) ? 'Modelul va fi încărcat din cache la pornire.' : 'Prima utilizare: modelul (≈'+(MODEL_MB[S.set.model]||'?')+' MB) se descarcă o singură dată și rămâne în browser. Fă-o pe Wi-Fi.';
+  if(!ready && ANDROID && S.set.model==='turbo-full') $('engText').textContent += ' ATENȚIE: profilul Complet (≈1,6 GB) e prea greu pentru telefon; alege Compact în Setări → Model Whisper.';
   $('btnPrep').textContent = localStorage.getItem(modelKey()) ? 'Încarcă modelul acum' : 'Descarcă și pregătește modelul';
 }
 async function prepareModel(){
   if(W.busy) return false;
   const prof = S.set.model, sp = !!S.set.spotter;
+  let wl = null;
   W.busy = true; const box = $('engBox'); box.style.display = 'block';
   $('btnPrep').style.display = 'none'; $('engProg').style.display = 'inline-block'; $('engProg').removeAttribute('value'); $('engText').textContent = 'Se pregătește modelul…';
   try{
@@ -994,10 +996,24 @@ async function prepareModel(){
     if(!W.ready){
       W.onProg = m => {
         const mb = x => Math.round(x/1048576);
-        $('engText').textContent = `Descărcare: ${mb(m.loaded)} / ${mb(m.total)} MB`;
+        $('engText').textContent = `Descărcare: ${mb(m.loaded)} / ${mb(m.total)} MB`+(W.attempt>1 ? ` (încercarea ${W.attempt}/3)` : '');
         if(m.total) { $('engProg').max = m.total; $('engProg').value = m.loaded; }
       };
-      await wLoad(prof, sp);
+      try{ if(navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); }catch(e){}
+      for(W.attempt = 1; ; W.attempt++){
+        try{ await wLoad(prof, sp); break; }
+        catch(x){
+          const msg = String((x && x.message) || x);
+          if(W.attempt < 3 && !/WEBGPU_LIPSA/.test(msg)){
+            wReset();
+            $('engText').textContent = `Conexiune întreruptă; reiau în 3 s (încercarea ${W.attempt+1}/3). Fișierele deja descărcate se păstrează.`;
+            await new Promise(r => setTimeout(r, 3000));
+            continue;
+          }
+          x.message = msg + (W.lastFile ? ' [fișier: '+String(W.lastFile).split('/').pop()+']' : '');
+          throw x;
+        }
+      }
     }
     W.prof = prof; W.spot = sp;
     localStorage.setItem(modelKey(), '1');
@@ -1006,7 +1022,7 @@ async function prepareModel(){
   }catch(x){
     wReset(); $('engText').textContent = engErrText(String(x.message||x)); note($('engText').textContent,'err');
     return false;
-  }finally{ W.busy = false; if(W.ready) renderEngine(); else { $('btnPrep').style.display = 'inline-block'; $('engProg').style.display = 'none'; } }
+  }finally{ try{ wl && wl.release(); }catch(e){} W.busy = false; if(W.ready) renderEngine(); else { $('btnPrep').style.display = 'inline-block'; $('engProg').style.display = 'none'; } }
 }
 async function ensureModel(){
   if(W.ready && W.prof===S.set.model && W.spot===!!S.set.spotter) return true;

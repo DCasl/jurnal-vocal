@@ -46,7 +46,7 @@ async function load(m){
       main = await T.pipeline('automatic-speech-recognition', prof.repo, {device, dtype, progress_callback:progress});
       info = {profile:m.profile, device, dtype, mb:prof.mb};
       lastErr = null; break;
-    }catch(e){ lastErr = e; main = null; }
+    }catch(e){ lastErr = e; main = null; if(/network|fetch|load failed|abort|timeout|nu s-a putut descărca/i.test(String((e&&e.message)||e))) throw e; }   // eroare de rețea: nu încerca alt format (ar descărca alt fișier mare)
   }
   if(!main) throw lastErr || new Error('Nu s-a putut încărca modelul (lipsește suportul shader-f16 pentru varianta compactă).');
   if(m.spotter){

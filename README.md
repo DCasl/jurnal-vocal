@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36903215/README.md)
+[README.md](https://github.com/user-attachments/files/36903619/README.md)
 # Jurnal vocal
 
 Aplicație web personală (PWA, un singur `index.html`) pentru **loguri de text** cu dată și oră, temă/clasificare și copiere ușoară. Textul poate fi **dictat** (română, engleză, germană, franceză, rusă) sau **scris de la tastatură**. Logurile se păstrează în **OneDrive personal** sau într-un **folder local**, ca fișiere Markdown și tabele Excel lunare.
@@ -57,6 +57,7 @@ Scurtături: **F2** pornește/oprește · **Alt+1…5** schimbă limba · **Alt+
 
 - Transcrierea **nu e în flux continuu**: textul apare după fiecare pauză de ~1 s, cu o întârziere de 1–5 s.
 - **Detector rapid de comenzi** (opțional, ≈ 77 MB, `whisper-base.en`): verifică întâi frazele scurte pentru comenzi în engleză, ca să răspundă mai repede. Comenzile în ro/de/fr/ru trec prin modelul mare și sunt mai lente.
+- **Pe telefon folosește profilul Compact.** Profilul Complet are un fișier de ≈1,2 GB care se încarcă integral în memorie; pe un telefon descărcarea poate eșua cu „network error”. Aplicația reia automat descărcarea de până la 3 ori (fișierele terminate rămân în cache), ține ecranul aprins cât timp descarcă și afișează un avertisment dacă pe Android e ales Complet. Ține Chrome deschis în prim-plan, pe Wi-Fi, cu bateria pe „Fără restricții”.
 - Setări → **Verifică dispozitivul** arată dacă există WebGPU, shader-f16 și spațiu în browser.
 - Pe Android: bateria pe „Fără restricții” și „Pornire automată” activă pentru Chrome. Dictarea cu ecranul blocat nu funcționează.
 

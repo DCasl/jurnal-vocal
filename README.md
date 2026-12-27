@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36903065/README.md)
+[README.md](https://github.com/user-attachments/files/36903215/README.md)
 # Jurnal vocal
 
 Aplicație web personală (PWA, un singur `index.html`) pentru **loguri de text** cu dată și oră, temă/clasificare și copiere ușoară. Textul poate fi **dictat** (română, engleză, germană, franceză, rusă) sau **scris de la tastatură**. Logurile se păstrează în **OneDrive personal** sau într-un **folder local**, ca fișiere Markdown și tabele Excel lunare.
@@ -63,6 +63,30 @@ Scurtături: **F2** pornește/oprește · **Alt+1…5** schimbă limba · **Alt+
 ### Motor 2 · Recunoașterea browserului (Web Speech)
 
 Rămâne disponibilă ca variantă simplă (Chrome/Edge). O singură limbă pe sesiune, calitate mai slabă în română și engleză, nu are AUTO și nu acceptă audio din sistem.
+
+### Cache-ul modelului și curățarea browserului
+
+Modelul (≈0,56 GB la profilul Compact) se descarcă o singură dată pe fiecare dispozitiv și browser și rămâne în **Cache Storage**. După cum se știe (de verificat pe dispozitivele tale), Cache Storage ține de „Cookie-uri și alte date ale site-urilor”, nu de „Imagini și fișiere în cache”.
+
+| Ce cureți în browser | Model Whisper | Alte date ale aplicației |
+|---|---|---|
+| Doar „Imagini și fișiere în cache” | rămâne, de regulă | rămân |
+| „Cookie-uri și alte date ale site-urilor” (sau „Clear site data”) | **se șterge; se descarcă din nou** | se șterg: setări, conectarea la OneDrive, intrările nesalvate din coada offline |
+| Mod incognito | nu se păstrează după închidere | nu se păstrează |
+
+Recomandări:
+- La curățarea browserului bifează doar „Imagini și fișiere în cache”. Dacă cureți și datele site-urilor, exclude `dcasl.github.io` (Chrome: Setări → Confidențialitate → Cookie-uri și date de site → Comportamente personalizate).
+- Browserul poate șterge singur datele când discul e aproape plin. Aplicația cere „stocare persistentă”, dar browserul poate refuza.
+- Verificare: Setări → „Verifică dispozitivul”; linia „Spațiu browser: folosit … MB” arată peste 500 MB dacă modelul e în cache.
+- Caz rar: dacă ștergi doar Cache Storage (din DevTools) și rămân setările, aplicația crede că modelul e descărcat și îl descarcă din nou, fără confirmare.
+
+### Versiunile modelului Whisper
+
+- Aplicația folosește `onnx-community/whisper-large-v3-turbo` (conversie ONNX a `openai/whisper-large-v3-turbo`, apărut în octombrie 2024), de pe ramura `main` a Hugging Face.
+- Versiuni Whisper deschise, în ordine: v2 (decembrie 2022), v3 (noiembrie 2023), large-v3-turbo (octombrie 2024). Ritmul e rar. La ultima verificare (decembrie 2026) nu am găsit un succesor deschis. În martie 2025 OpenAI a lansat gpt-4o-transcribe și gpt-4o-mini-transcribe, disponibile doar prin API, care nu pot rula în browser.
+- **Risc de actualizare:** conținutul depozitului ONNX poate fi schimbat pe loc de autor. Cine are modelul în cache rămâne pe versiunea veche; un dispozitiv nou poate primi fișiere diferite de cele testate. Dacă fișierele se redenumesc (de exemplu `q4f16`), descărcarea s-ar putea strica.
+- **Opțiune neimplementată (decizie amânată):** fixarea modelului la un commit anume din Hugging Face (opțiunea `revision` din transformers.js), ca toate dispozitivele să primească aceleași fișiere. Trecerea la un model nou ar deveni o schimbare explicită într-un rând de cod.
+- Un model nou nu se instalează automat. Modelul activ rămâne cel din `asr-worker.js` (`PROFILES`).
 
 ---
 
@@ -159,6 +183,7 @@ Aplicația nu are server propriu și nu trimite textul nicăieri în afara contu
 ## 11. Limite cunoscute
 
 - Whisper nu e în flux continuu; întârziere de 1–5 s după fiecare pauză.
+- Modelul din Hugging Face nu e fixat la o versiune (vezi „Versiunile modelului Whisper”).
 - Pe un desktop de firmă, `huggingface.co` și `cdn.jsdelivr.net` pot fi blocate; fără ele Whisper nu pornește. Test: deschide `https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/main/config.json`.
 - Dacă dispozitivul nu are WebGPU, folosește profilul „small, fără WebGPU”.
 - GitHub Pages nu oferă izolare cross-origin, deci fără WASM multi-thread; profilele fără WebGPU sunt mai lente.

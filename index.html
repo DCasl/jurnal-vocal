@@ -23,6 +23,8 @@ h2{font-size:14px;margin:0 0 8px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:5px 11px;cursor:pointer}
 button:hover{border-color:var(--acc)}
+select.hl{background:var(--acc);color:var(--accink);border:1px solid var(--acc);border-radius:7px;padding:5px 9px;cursor:pointer;font-weight:500}
+select.hl option{background:#fff;color:#111}
 button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 button.rec{background:var(--rec);color:#fff;border-color:var(--rec);font-weight:600;padding:8px 16px}
 button.rec.on{animation:pulse 1.2s infinite}
@@ -38,6 +40,9 @@ input[type=text],input[type=date],input[type=search],select,textarea{background:
 textarea{width:100%;min-height:110px;resize:vertical}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{background:var(--chip);border-radius:99px;padding:2px 10px;font-size:12px;cursor:pointer;border:0}
+.row button.sel{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.cleanlist{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:4px 8px;margin:4px 0}
+.cleanlist label{display:block;margin:2px 0;font-size:12px;word-break:break-all}
 .hint{color:var(--mute);font-size:12px;margin-top:6px}
 .note{min-height:18px;font-size:12px;margin-top:6px}
 .note.err{color:var(--err)}.note.ok{color:var(--ok)}.note.warn{color:var(--warn)}
@@ -60,9 +65,16 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
 <header>
   <h1>Jurnal vocal</h1>
   <span class="pill" id="folderPill">folder: neconectat</span>
+  <button id="btnGoSet">Mergi la setări</button>
 </header>
 
 <div class="banner" id="banner"></div>
+
+<section class="card" id="cmdBar">
+  <div class="row" style="margin-bottom:6px"><h2 style="margin:0">Comenzi vocale/acțiuni rapide</h2><span class="pill" id="vlState"></span></div>
+  <div class="row" id="cmds"></div>
+  <div class="hint">Rostește comanda ca frază separată (pauză înainte și după). Butoanele fac același lucru ca vocea.</div>
+</section>
 
 <section class="card">
   <h2>Dictare</h2>
@@ -71,6 +83,10 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
     <button class="rec" id="btnRec">● Înregistrează (F2)</button>
     <div class="meter"><i id="meter"></i></div>
   </div>
+  <div class="row" style="margin-top:8px"><label>Regim: <select id="selMode" class="hl"><option value="normal">Dictare în jurnal</option><option value="copy">Copiere (fără salvare)</option><option value="meeting">Meeting notes (transcriere continuă)</option></select></label> <label>Motor: <select id="selEngine" class="hl"><option value="whisper">1 · Whisper local (large-v3-turbo)</option><option value="browser">2 · Recunoaștere browser</option></select></label><span class="pill" id="copyState"></span><span class="pill" id="meetState"></span></div>
+  <div class="hint" id="engBox" style="display:none"><div class="row"><span id="engText"></span><progress id="engProg" max="100" value="0" style="display:none"></progress><button id="btnPrep" class="primary" style="display:none">Descarcă și pregătește modelul</button></div></div>
+  <div class="hint" id="meetHint" style="display:none">Meeting notes: transcriere continuă într-o singură intrare, în paragrafe cu oră [HH:MM:SS] (paragraf nou după o pauză de peste 8 secunde). Se salvează automat la fiecare minut în aceeași intrare și final la „Oprește”. Ecranul rămâne aprins. Nu se oprește singur la tăcere. Aplicația nu deosebește vorbitorii.</div>
+  <div class="hint" id="copyHint" style="display:none">Regim copiere: textul dictat se copiază automat în clipboard la fiecare pauză și la oprire, ca să-l lipești în alt program. Nu se salvează în OneDrive/folder decât dacă apeși „Salvează în jurnal”.</div>
   <div class="live" id="live">Apasă „Înregistrează” și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.</div>
 
   <div class="row" style="margin-bottom:8px">
@@ -83,11 +99,18 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
   <div class="row" style="margin-top:8px">
     <button class="primary" id="btnSave">Salvează (Ctrl+Enter)</button>
     <button id="btnClear">Șterge ciorna</button>
+    <button id="btnCopyDraft" style="display:none">Copiază ciorna</button>
     <span class="pill" id="stamp"></span><span class="pill warn" id="pending"></span>
   </div>
+  <div class="row" style="margin-top:8px">
+    <button id="btnClean" title="Șterge doar fișiere mai vechi de 60 de zile: duplicate, temporare și intrări .md deja incluse în Excel-ul lunar">Clean OneDrive space</button>
+    <button id="btnOpenXlsx">Deschide ultimul tabel</button>
+    <button id="btnOpenDir">Deschide dosarul OneDrive</button>
+  </div>
+  <div class="card" id="cleanBox" style="display:none;margin:10px 0 0"></div>
   <div class="note" id="note"></div>
   <div class="hint kbd">Taste: F2 pornește/oprește · Alt+1…5 schimbă limba (RO, EN, DE, FR, RU) · Ctrl+Enter salvează. Tema se rostește la început: „temă / topic / Thema / thème / тема” + denumirea, apoi pauză.</div>
-  <details style="margin-top:10px"><summary>Setări</summary>
+  <details style="margin-top:10px" id="setBox"><summary>Setări</summary>
     <label>Nume dispozitiv (în numele fișierului): <input type="text" id="setDevice" size="14"></label>
     <label>Stocare: <select id="setStore">
       <option value="local">Folder local (laptop / desktop, Edge sau Chrome)</option>
@@ -100,6 +123,9 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
     </div>
     <label><input type="checkbox" id="setPunct"> Majusculă și punct la fiecare pauză de vorbire</label>
     <label><input type="checkbox" id="setXlsx"> Actualizează și Excel-ul lunar (Jurnal_AAAA-LL.xlsx) la fiecare salvare</label>
+    <label>Model Whisper: <select id="setModel"><option value="turbo-compact">large-v3-turbo · Compact (≈0,56 GB, WebGPU) — recomandat</option><option value="turbo-balanced">large-v3-turbo · Echilibrat (≈0,76 GB, WebGPU)</option><option value="turbo-full">large-v3-turbo · Complet (≈1,6 GB, WebGPU, cea mai bună calitate)</option><option value="small-wasm">small · fără WebGPU (≈0,25 GB, calitate mai slabă, mai lent)</option></select></label>
+    <label><input type="checkbox" id="setSpot"> Detector rapid de comenzi în engleză (model mic base.en, +77 MB)</label>
+    <div class="row"><button id="btnDiag">Verifică dispozitivul (WebGPU)</button></div><pre id="diagOut" class="hint" style="display:none;white-space:pre-wrap"></pre>
     <label><input type="checkbox" id="setAuto"> Salvare automată la oprirea înregistrării</label>
   </details>
 </section>
@@ -262,7 +288,361 @@ function buildXlsx(entries){
     {name:'xl/worksheets/sheet1.xml', data:sheet}
   ]);
 }
-if(typeof module!=='undefined') module.exports = {LANGS,KEYWORDS,norm,parseTopic,formatText,entryToMd,parseMd,buildXlsx,safeDevice,cleanTopic,ymd,hms};
+
+/* ===================== COMENZI VOCALE ===================== */
+/* Fraze (fără diacritice, litere mici). „en” se recunoaște în orice limbă; restul numai în limba aleasă. */
+const CMD_PHRASES = {
+  en:{
+    pause:['pause log','pause the log','pause logging'],
+    continue:['continue log','continue the log','resume log','continue logging'],
+    stop:['stop log','stop the log','stop logging'],
+    new:['new log','start new log','new log entry'],
+    set:['set log subject','set log topic','set the log subject','set the log topic','set log title'],
+    change:['change log subject','change log topic','change the log subject','change the log topic','change log title']
+  },
+  ro:{
+    pause:['pauza log','pauza jurnal','pauza jurnalului','pune jurnalul pe pauza','pauza la jurnal'],
+    continue:['continua log','continua jurnal','continua jurnalul','reia jurnalul','reia log','continuam jurnalul'],
+    stop:['stop log','stop jurnal','opreste jurnalul','opreste log','oprire jurnal','opreste logul'],
+    new:['jurnal nou','log nou','intrare noua'],
+    set:['seteaza subiectul jurnalului','seteaza subiect jurnal','seteaza subiect log','seteaza tema jurnalului','seteaza subiectul logului','subiect jurnal nou','seteaza subiectul'],
+    change:['schimba subiectul jurnalului','schimba subiect jurnal','schimba subiect log','schimba tema jurnalului','schimba subiectul logului','modifica subiectul jurnalului']
+  },
+  de:{
+    pause:['log pause','log pausieren','logbuch pause','journal pause','pause logbuch'],
+    continue:['log fortsetzen','log weiter','weiter log','logbuch fortsetzen','log weitermachen','fortsetzen log'],
+    stop:['log stoppen','log beenden','stopp log','logbuch beenden','logbuch stoppen','stop logbuch'],
+    new:['neues log','neuer log','neues logbuch','log neu','neuer eintrag'],
+    set:['log thema setzen','log betreff setzen','thema setzen','log thema festlegen'],
+    change:['log thema andern','log thema wechseln','thema andern','log betreff andern','log thema aendern']
+  },
+  fr:{
+    pause:['mettre le journal en pause','pause journal','journal en pause','mettre en pause le journal','pause du journal'],
+    continue:['continuer le journal','reprendre le journal','continuer journal','reprendre journal','journal continuer'],
+    stop:['arreter le journal','stop journal','arrete le journal','arret du journal','stop le journal'],
+    new:['nouveau journal','nouveau log','nouvelle entree','journal nouveau'],
+    set:['definir le sujet du journal','definir sujet journal','fixer le sujet du journal','definir le sujet','regler le sujet du journal'],
+    change:['changer le sujet du journal','changer sujet journal','modifier le sujet du journal','changer le sujet']
+  },
+  ru:{
+    pause:['пауза журнал','пауза лог','пауза журнала','поставить журнал на паузу','журнал пауза'],
+    continue:['продолжить журнал','продолжить лог','продолжай журнал','продолжить журнал','журнал продолжить'],
+    stop:['стоп журнал','стоп лог','остановить журнал','остановить лог','журнал стоп'],
+    new:['новый журнал','новый лог','новая запись','журнал новый'],
+    set:['задать тему журнала','установить тему журнала','задать тему лога','задать тему','установить тему'],
+    change:['изменить тему журнала','сменить тему журнала','изменить тему лога','поменять тему журнала','изменить тему']
+  }
+};
+/* Variante frecvente de transcriere ale cuvintelor-cheie. */
+const TOKEN_FIX = {lock:'log',logs:'log',lug:'log',logg:'log',laug:'log',lok:'log',lag:'log',paws:'pause',pours:'pause',
+  continued:'continue',continuing:'continue',stopp:'stop',stuff:'stop',knew:'new',gnu:'new',
+  лок:'лог',логе:'лог',логи:'лог'};
+const CMD_ORDER = ['set','change','new','pause','continue','stop'];       // frazele lungi înaintea celor scurte
+const CMD_PREFIX = {set:true, change:true, new:true};                   // acceptă argument după frază
+
+function editDist(a, b){
+  if(a===b) return 0;
+  const m=a.length, n=b.length; if(!m) return n; if(!n) return m;
+  let prev = Array.from({length:n+1}, (_,j)=>j);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++) cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev = cur;
+  }
+  return prev[n];
+}
+const TOK_RE = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
+function tokenize(text){
+  const out = []; let m; TOK_RE.lastIndex = 0;
+  while((m = TOK_RE.exec(text))){
+    let n = norm(m[0]).replace(/[^\p{L}\p{N}]/gu,'');
+    n = TOKEN_FIX[n] || n;
+    out.push({n, end:m.index+m[0].length});
+  }
+  return out;
+}
+const PHRASE_CACHE = {};
+function phrasesFor(lang, onlyEn){
+  const key = (onlyEn?'en':'en+'+lang);
+  if(PHRASE_CACHE[key]) return PHRASE_CACHE[key];
+  const langs = onlyEn || lang==='en' ? ['en'] : ['en', lang];
+  const list = [];
+  for(const cmd of CMD_ORDER) for(const lg of langs) for(const ph of (CMD_PHRASES[lg]||{})[cmd]||[]){
+    const toks = norm(ph).split(' ');
+    list.push({cmd, lg, toks, str:toks.join(' ')});
+  }
+  return PHRASE_CACHE[key] = list;
+}
+/* Returnează {cmd, arg, lg, dist} dacă textul e o comandă; arg = textul rostit după comanda de tip „set/new/change”. */
+function matchCommand(text, lang, onlyEn){
+  const toks = tokenize(text || '');
+  if(!toks.length || toks.length > 40) return null;
+  let best = null;
+  for(const p of phrasesFor(lang, onlyEn)){
+    const prefix = !!CMD_PREFIX[p.cmd];
+    const k = p.toks.length;
+    const tol = Math.floor(p.str.length/6);
+    for(const kk of [k, k-1, k+1]){
+      if(kk < 2 && !(kk===1 && k===2)) continue;
+      if(kk > toks.length) continue;
+      if(!prefix && kk !== toks.length) continue;                       // pauză/continuă/stop: numai singure
+      const cand = toks.slice(0,kk).map(t=>t.n).join(' ');
+      const d = editDist(cand, p.str);
+      if(d <= tol){
+        const better = !best || d < best.dist || (d===best.dist && kk > best.kk);
+        if(better) best = {cmd:p.cmd, lg:p.lg, dist:d, kk, end: toks[kk-1].end};
+      }
+    }
+    if(best && best.dist===0) break;
+  }
+  if(!best) return null;
+  const arg = CMD_PREFIX[best.cmd] ? (text.slice(best.end)).replace(/^[\s:,.;!?"'«»„”()\-–—]+|[\s:,;"'«»„”()\-–—]+$/g,'').trim() : '';
+  return {cmd:best.cmd, arg, lg:best.lg, dist:best.dist};
+}
+
+/* Texte „fantomă” pe care Whisper le produce din zgomot/tăcere. */
+const GHOSTS = ['thank you','thanks for watching','thank you for watching','subtitles by','amara org','mulțumesc pentru vizionare','multumesc pentru vizionare','sous titres','untertitel','продолжение следует','субтитры','you','bye','okay'];
+function isGhost(text, seconds){
+  const n = norm(text).replace(/[^\p{L}\p{N} ]/gu,'').trim();
+  if(!n) return true;
+  if(seconds < 2.5 && GHOSTS.some(g => n===norm(g) || n.startsWith(norm(g)+' ') && n.length < 40)) return true;
+  if(/^(.{1,12})(\s+\1){3,}$/u.test(n)) return true;                      // repetări în buclă
+  return false;
+}
+
+/* Starea jurnalului vocal, independentă de motorul de recunoaștere.
+   Moduri: dictating | paused | topic (aștept tema, după New/Set) | subject (Change: colectez noua temă până la „Continue log”) */
+class VoiceLog {
+  constructor(o){
+    o = o || {};
+    this.lang = o.lang || 'ro'; this.punct = o.punct !== false;
+    this.known = o.known || (() => []);
+    this.onClose = o.onClose || (() => {});
+    this.now = o.now || (() => new Date());
+    this.reset(o.startedAt || null);
+  }
+  reset(startedAt){
+    this.mode = 'dictating'; this.resumeMode = 'dictating';
+    this.topic = ''; this.manual = false; this.segs = []; this.head = []; this.subj = [];
+    this.startedAt = startedAt || null;
+  }
+  setTopic(t){ this.topic = cleanTopic(t); this.manual = !!this.topic; }
+  bodySegs(){ return this.segs.concat(this.head); }
+  hasContent(){ return this.bodySegs().some(s => s.trim()); }
+  text(){ return formatText(this.bodySegs(), this.punct); }
+  subjectText(){ return this.subj.join(' '); }
+  _cleanSubject(t){
+    t = cleanTopic(String(t).replace(/[.,;:!?…]+$/,''));
+    const w = splitWords(t); if(w.length > 12) t = w.slice(0,12).join(' ');
+    return cap(t);
+  }
+  _close(why){
+    this._flushHead();
+    if(this.hasContent()){
+      this.onClose({topic:this.topic, text:this.text(), segs:this.bodySegs(), startedAt:this.startedAt || this.now()}, why);
+    }
+  }
+  _flushHead(){ if(this.head.length){ this.segs.push(...this.head); this.head = []; } }
+  _applySubject(){
+    const t = this._cleanSubject(this.subjectText());
+    this.subj = [];
+    if(t){ this.topic = t; this.manual = true; return true; }
+    return false;
+  }
+  _startNew(arg){
+    this._close('new');
+    this.reset(this.now());
+    if(arg){ this._takeTopic(arg); } else this.mode = 'topic';
+  }
+  _takeTopic(t){
+    const w = splitWords(t), maxw = 12;
+    const topic = this._cleanSubject(w.slice(0,maxw).join(' '));
+    this.topic = topic; this.manual = true; this.mode = 'dictating';
+    if(w.length > maxw) this.segs.push(w.slice(maxw).join(' '));
+  }
+  /* Introduce un segment de vorbire (final). Returnează {kind, cmd?} */
+  feed(text, opt){
+    const t = (text||'').trim(); if(!t) return {kind:'empty'};
+    const m = (opt && opt.cmd) ? opt.cmd : matchCommand(t, this.lang, opt && opt.onlyEn);
+    if(m && this._allowed(m.cmd)) return this._exec(m);
+    if(m && this.mode==='paused') return {kind:'ignored'};
+    if(this.mode==='paused') return {kind:'ignored'};
+    if(opt && opt.cmdOnly) return {kind:'ignored'};
+    if(this.mode==='subject'){ this.subj.push(t); return {kind:'subject'}; }
+    if(!this.startedAt) this.startedAt = this.now();
+    if(this.mode==='topic'){ this._takeTopic(t); return {kind:'topic'}; }
+    // dictare: tema rostită la început („Temă X”), dacă nu e deja stabilită
+    if(!this.manual && !this.topic && !this.segs.length){
+      this.head.push(t);
+      const p = parseTopic(this.head, this.lang, this.known());
+      if(p.found){ this.topic = p.topic; this.segs = p.rest; this.head = []; return {kind:'topic'}; }
+      const w0 = splitWords(this.head[0]);
+      const kws = new Set((KEYWORDS[this.lang]||[]).map(norm));
+      if(this.head.length===1 && w0.length===1 && kws.has(norm(cleanWord(w0[0])))) return {kind:'text', waiting:true};   // doar cuvântul „Temă”
+      this.segs = this.head; this.head = [];
+      return {kind:'text'};
+    }
+    this.segs.push(t);
+    return {kind:'text'};
+  }
+  _allowed(cmd){ return this.mode!=='paused' || cmd==='continue' || cmd==='stop'; }
+  _exec(m){
+    const c = m.cmd;
+    if(c==='pause'){
+      if(this.mode==='paused') return {kind:'command', cmd:c, noop:true};
+      if(this.mode==='subject') this._applySubject();
+      this.resumeMode = this.mode==='subject' ? 'dictating' : this.mode; this.mode = 'paused';
+      return {kind:'command', cmd:c};
+    }
+    if(c==='continue'){
+      if(this.mode==='paused'){ this.mode = this.resumeMode || 'dictating'; return {kind:'command', cmd:c}; }
+      if(this.mode==='subject'){ this._applySubject(); this.mode = 'dictating'; return {kind:'command', cmd:c, subjectSet:true}; }
+      return {kind:'command', cmd:c, noop:true};
+    }
+    if(c==='stop'){
+      if(this.mode==='subject') this._applySubject();
+      this._close('stop'); this.reset(null);
+      return {kind:'command', cmd:c, stop:true};
+    }
+    if(c==='new' || c==='set'){
+      if(this.mode==='subject') this._applySubject();
+      this._startNew(m.arg);
+      return {kind:'command', cmd:c};
+    }
+    if(c==='change'){
+      if(this.mode==='subject') this._applySubject();
+      this.mode = 'subject'; this.subj = [];
+      if(!this.startedAt) this.startedAt = this.now();
+      if(m.arg) this.subj.push(m.arg);
+      return {kind:'command', cmd:c};
+    }
+    return {kind:'ignored'};
+  }
+  /* Comandă dată de pe buton (fără text rostit). */
+  command(cmd, arg){ if(!this._allowed(cmd)) return {kind:'ignored'}; return this._exec({cmd, arg:arg||''}); }
+  /* Închidere manuală (butonul Oprește): aplică subiectul în curs, nu salvează. */
+  finish(){ if(this.mode==='subject') this._applySubject(); this._flushHead(); this.mode = 'dictating'; }
+}
+
+
+/* ===================== CITIRE EXCEL + CURĂȚARE ===================== */
+async function inflateRaw(u8){
+  const ds = new DecompressionStream('deflate-raw');
+  const w = ds.writable.getWriter(); w.write(u8); w.close();
+  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+}
+async function unzipFiles(u8){
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let e = -1; for(let i=u8.length-22; i>=Math.max(0,u8.length-66000); i--){ if(dv.getUint32(i,true)===0x06054b50){ e=i; break; } }
+  if(e<0) throw new Error('zip invalid');
+  const n = dv.getUint16(e+10,true); let p = dv.getUint32(e+16,true);
+  const dec = new TextDecoder(), out = {};
+  for(let k=0;k<n;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) throw new Error('zip invalid');
+    const method = dv.getUint16(p+10,true), csize = dv.getUint32(p+20,true);
+    const nl = dv.getUint16(p+28,true), xl = dv.getUint16(p+30,true), cl = dv.getUint16(p+32,true), lo = dv.getUint32(p+42,true);
+    const name = dec.decode(u8.subarray(p+46,p+46+nl));
+    out[name] = {method, csize, lo};
+    p += 46+nl+xl+cl;
+  }
+  const get = async name => {
+    const f = out[name]; if(!f) return null;
+    const ln = dv.getUint16(f.lo+26,true), lx = dv.getUint16(f.lo+28,true), st = f.lo+30+ln+lx;
+    const raw = u8.subarray(st, st+f.csize);
+    return dec.decode(f.method===0 ? raw : await inflateRaw(raw));
+  };
+  return {names:Object.keys(out), get};
+}
+const xunesc = s => s.replace(/&#x([0-9a-f]+);/gi,(m,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(m,d)=>String.fromCodePoint(+d))
+  .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+const siText = x => { let t=''; x = x.replace(/<rPh[\s\S]*?<\/rPh>/g,''); x.replace(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g,(m,a)=>{ t+=a; return m; }); return xunesc(t); };
+/* Citește intrările dintr-un Excel produs de aplicație sau resalvat din Excel (șiruri partajate, ZIP comprimat). */
+async function readXlsx(u8){
+  const z = await unzipFiles(u8);
+  const sheetName = z.names.find(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+  if(!sheetName) return [];
+  const sst = []; const sx = await z.get('xl/sharedStrings.xml');
+  if(sx) sx.replace(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g,(m,a)=>{ sst.push(siText(a)); return m; });
+  const xml = await z.get(sheetName), rows = [];
+  xml.replace(/<row\b[^>]*>([\s\S]*?)<\/row>/g,(m,body)=>{
+    const row = {};
+    body.replace(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,(mm,attrs,inner)=>{
+      const col = (/\br="([A-Z]+)\d+"/.exec(attrs)||[])[1]; if(!col) return mm;
+      const t = (/\bt="(\w+)"/.exec(attrs)||[])[1]; inner = inner || '';
+      let v = null;
+      if(t==='inlineStr') v = siText(inner);
+      else { const m2 = /<v>([\s\S]*?)<\/v>/.exec(inner); if(m2) v = t==='s' ? (sst[+m2[1]]||'') : xunesc(m2[1]); }
+      row[col] = v; return mm;
+    });
+    rows.push(row); return m;
+  });
+  const out = [];
+  for(const r of rows.slice(1)){
+    if(r.A==null || r.E==null) continue;
+    let date = r.A, time = r.B;
+    if(/^\d+(\.\d+)?$/.test(String(date))) date = new Date(Date.UTC(1899,11,30)+Math.round(+date)*864e5).toISOString().slice(0,10);
+    if(/^\d*\.?\d+(e-?\d+)?$/i.test(String(time))){ const sec = Math.round(+time*86400)%86400; time = `${pad(Math.floor(sec/3600))}:${pad(Math.floor(sec%3600/60))}:${pad(sec%60)}`; }
+    out.push({date:String(date), time:String(time||'00:00:00').length===5?time+':00':String(time||'00:00:00'), lang:r.C||'', topic:r.D||'', text:r.E||'', device:r.F||''});
+  }
+  return out;
+}
+const wsNorm = t => String(t||'').replace(/\s+/g,' ').trim();
+const entryKey = e => `${e.date} ${String(e.time).slice(0,8)} ${e.lang}`;
+const RE_MD = /^\d{4}-\d{2}-\d{2}(?:_\d{6})?_.+\.md$/, RE_XLSX = /^Jurnal_\d{4}-\d{2}\.xlsx$/;
+/* Planul de curățare (funcție pură). Se șterg DOAR fișiere mai vechi decât pragul.
+   files: [{name, isFolder, mtime(ms)?}]; mdEntries: {nume.md: [intrări]}; xlsxEntries: {'AAAA-LL': [intrări] | null};
+   cutoffDate: 'AAAA-LL-ZZ' (se șterg doar intrările .md cu data din nume strict mai mică); cutoffMs: prag pentru celelalte fișiere (după data modificării).
+   Rezultat: {junk:[{name,reason}], oldMd:[{name,month}], kept:[{month,reason}], keep:[nume]} */
+function planCleanup(files, mdEntries, xlsxEntries, cutoffDate, cutoffMs){
+  const junk = [], oldMd = [], kept = [], keep = [];
+  const names = new Set(files.map(f=>f.name));
+  const byMonth = {};
+  for(const f of files){
+    if(f.isFolder){ keep.push(f.name); continue; }
+    if(RE_XLSX.test(f.name)){ keep.push(f.name); continue; }
+    if(RE_MD.test(f.name)){
+      if(f.name.slice(0,10) >= cutoffDate){ keep.push(f.name); continue; }                  // mai nou decât pragul
+      const m = /^(.*?)-(\d+)\.md$/.exec(f.name);                                           // …-2.md = copie în conflict
+      if(m && names.has(m[1]+'.md')){
+        const a = (mdEntries[f.name]||[]).map(e=>entryKey(e)+'|'+wsNorm(e.text)).sort().join('\n');
+        const b = (mdEntries[m[1]+'.md']||[]).map(e=>entryKey(e)+'|'+wsNorm(e.text)).sort().join('\n');
+        if(a && a===b){ junk.push({name:f.name, reason:'duplicat identic'}); continue; }
+      }
+      (byMonth[f.name.slice(0,7)] = byMonth[f.name.slice(0,7)] || []).push(f.name);
+      continue;
+    }
+    if(!(f.mtime && f.mtime < cutoffMs)){ keep.push(f.name); continue; }                    // mai nou sau dată necunoscută: se păstrează
+    junk.push({name:f.name, reason: /^~\$|\.tmp$/i.test(f.name) ? 'fișier temporar' : 'alt fișier (nu e intrare .md sau Excel lunar)'});
+  }
+  for(const month of Object.keys(byMonth).sort()){
+    const list = byMonth[month];
+    const xl = xlsxEntries[month];
+    if(!xl){ kept.push({month, reason:'nu există Excel lunar pentru această lună'}); list.forEach(n=>keep.push(n)); continue; }
+    const have = new Map(); for(const e of xl) have.set(entryKey(e), wsNorm(e.text).slice(0,32000));
+    let bad = 0, empty = 0;
+    for(const n of list){
+      const es = mdEntries[n] || []; if(!es.length) empty++;
+      for(const e of es){ if(have.get(entryKey(e)) !== wsNorm(e.text).slice(0,32000)) bad++; }
+    }
+    if(bad || empty){ kept.push({month, reason: bad ? `Excel-ul nu conține identic ${bad} intrări (reconstruiește Excel-ul și reîncearcă)` : `${empty} fișiere .md nu au putut fi citite`}); list.forEach(n=>keep.push(n)); continue; }
+    list.forEach(n => oldMd.push({name:n, month}));
+  }
+  return {junk, oldMd, kept, keep};
+}
+/* Meeting notes: segmente [{t:Date, text}] → paragrafe „[HH:MM:SS] text”. Paragraf nou după pauză > gapMs sau paragraf > maxLen. */
+function meetingFormat(items, o){
+  o = o || {}; const gap = o.gapMs ?? 8000, maxLen = o.maxLen ?? 700, punct = o.punct !== false;
+  const pars = []; let cur = null, last = 0;
+  for(const s of items){
+    const txt = formatText([s.text], punct); if(!txt) continue;
+    const tm = s.t.getTime();
+    if(!cur || tm - last > gap || cur.len > maxLen){ cur = {t:s.t, parts:[txt], len:txt.length}; pars.push(cur); }
+    else { cur.parts.push(txt); cur.len += txt.length + 1; }
+    last = tm;
+  }
+  return pars.map(p => `[${hms(p.t)}] ${p.parts.join(' ')}`).join('\n\n');
+}
+if(typeof module!=='undefined') module.exports = {LANGS,KEYWORDS,norm,parseTopic,formatText,entryToMd,parseMd,buildXlsx,safeDevice,cleanTopic,ymd,hms,matchCommand,VoiceLog,isGhost,CMD_PHRASES,editDist,readXlsx,planCleanup,entryKey,zipStore,meetingFormat};
 /* LOGIC-END */
 
 /* ===================== APLICAȚIA ===================== */
@@ -279,11 +659,15 @@ const el = (tag, props, ...kids) => {
 const HAS_FS = !!window.showDirectoryPicker;
 const ANDROID = /Android/i.test(navigator.userAgent);
 const DEF = {device:'laptop', deviceSet:false, punct:true, xlsx:HAS_FS, autosave:false, lang:'ro',
-  store: HAS_FS ? 'local' : 'onedrive', clientId:''};
+  store: HAS_FS ? 'local' : 'onedrive', clientId:'', mode:'normal', copyMode:false, meeting:false, engine:'browser', model:'turbo-compact', spotter:true};
 const S = {set:{...DEF}, entries:[], dir:null, pendingDir:null, wantListening:false, listening:false,
-  rec:null, committed:[], cur:[], interim:'', base:'', topicEdited:false, startedAt:null,
+  rec:null, interim:'', base:'', startedAt:null, vl:null, lastClosed:'', mt:[], meet:null, meetChain:Promise.resolve(), meetTimer:null, meetRoll:false, wake:null, vad:null, speaking:false, asrN:0, asrChain:Promise.resolve(), drain:false, segTime:null, eng:'browser', on:0, qn:0, saveChain:Promise.resolve(),
   stream:null, ctx:null, an:null, quick:0, silent:0, lastStart:0, limit:100, flushing:false};
 try{ Object.assign(S.set, JSON.parse(localStorage.getItem('jv_settings')||'{}')); }catch(e){}
+if(S.set.copyMode && !S.set.mode) S.set.mode = 'copy';
+const syncMode = () => { S.set.mode = S.set.mode || 'normal'; S.set.copyMode = S.set.mode==='copy'; S.set.meeting = S.set.mode==='meeting'; };
+syncMode();
+S.vl = new VoiceLog({lang:S.set.lang, punct:S.set.punct, known:() => knownTopics(), onClose:(e,why) => { const t = [S.base, e.text].filter(Boolean).join(' '); S.base = ''; if(S.set.meeting && S.meet){ meetClose(e, why); return; } if(S.set.copyMode){ S.lastClosed = t; copyQuiet(t); return; } autoSave(mkEntry(e.topic, t, e.startedAt)); }});
 const saveSet = () => { try{ localStorage.setItem('jv_settings', JSON.stringify(S.set)); }catch(e){} };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const isOD = () => S.set.store === 'onedrive';
@@ -344,17 +728,45 @@ function knownTopics(){
   for(const e of S.entries){ const o = m.get(e.topic)||{n:0,last:''}; o.n++; if((e.date+e.time)>o.last) o.last=e.date+e.time; m.set(e.topic,o); }
   return [...m.entries()].sort((a,b)=>b[1].last.localeCompare(a[1].last)).map(x=>x[0]);
 }
+const CMD_BTNS = [
+  ['pause',   'Pause log',         'Pauză jurnal',                'Oprește adăugarea de text; microfonul rămâne pornit și așteaptă „Continue log”.'],
+  ['continue','Continue log',      'Continuă jurnalul',           'Reia dictarea în aceeași intrare (sau încheie schimbarea subiectului).'],
+  ['stop',    'Stop log',          'Oprește jurnalul',            'Salvează intrarea curentă și oprește microfonul.'],
+  ['new',     'New log',           'Jurnal nou',                  'Salvează intrarea curentă și începe una nouă; tema = primele cuvinte rostite până la prima pauză.'],
+  ['set',     'Set log subject',   'Setează subiectul jurnalului','Închide intrarea curentă cu tot textul ei și începe una nouă (ca „New log”); noua temă = primele cuvinte rostite.'],
+  ['change',  'Change log subject','Schimbă subiectul jurnalului','Rămâne în aceeași intrare; noua temă = tot ce spui până la „Continue log”.']
+];
+function renderCmds(){
+  const box = $('cmds'); box.textContent = '';
+  for(const [cmd,en,ro,tip] of CMD_BTNS) box.append(el('button',{'data-cmd':cmd,title:tip,onclick:()=>runCmd(cmd)}, `${en} / ${ro}`));
+}
+function renderVl(){
+  const m = S.vl.mode, st = $('vlState');
+  let t = '';
+  if(S.wantListening){
+    t = m==='paused' ? 'în pauză — spune „Continue log”'
+      : m==='topic' ? 'spune acum tema (până la prima pauză)'
+      : m==='subject' ? 'spune noul subiect, apoi „Continue log”' : 'dictare';
+  }
+  st.textContent = t; st.className = 'pill' + (m==='paused'||m==='topic'||m==='subject' ? ' warn' : (t ? ' ok' : ''));
+  document.querySelectorAll('#cmds button').forEach(b => {
+    const c = b.dataset.cmd;
+    b.classList.toggle('sel', (c==='pause' && m==='paused') || (c==='change' && m==='subject') || ((c==='new'||c==='set') && m==='topic'));
+  });
+}
 function renderLive(){
   const live = $('live'); live.textContent = '';
-  const fin = S.committed.concat(S.cur).join(' ');
-  if(!fin && !S.interim && !S.listening){ live.textContent = 'Apasă „Înregistrează” și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.'; return; }
-  live.append(el('b',{},fin+' '), S.interim);
+  const vl = S.vl, fin = vl.bodySegs().join(' ');
+  if(!fin && !S.interim && !vl.subj.length && !S.listening && !S.wantListening){ live.textContent = 'Apasă „Înregistrează” și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.'; renderVl(); return; }
+  if(vl.mode==='subject') live.append(el('b',{},'Subiect nou: '+vl.subjectText()+' '), S.interim);
+  else live.append(el('b',{},fin+' '), S.interim);
+  renderVl();
 }
 function applySpeech(){
-  const p = parseTopic(S.committed.concat(S.cur), S.set.lang, knownTopics());
-  if(p.found && !S.topicEdited) $('topicIn').value = p.topic;
-  const body = formatText(p.rest, S.set.punct);
-  $('draft').value = [S.base, body].filter(Boolean).join(' ');
+  const vl = S.vl;
+  if(vl.startedAt) S.startedAt = vl.startedAt;
+  if(vl.topic !== cleanTopic($('topicIn').value)) $('topicIn').value = vl.topic;
+  $('draft').value = S.set.meeting && S.meet ? [S.base, meetingText()].filter(Boolean).join('\n\n') : [S.base, vl.text()].filter(Boolean).join(' ');
   renderLive();
 }
 function renderRec(){
@@ -363,30 +775,309 @@ function renderRec(){
   b.classList.toggle('on', S.wantListening);
   $('draft').readOnly = S.wantListening;
 }
+/* Regim copiere: textul dictat nu se salvează; se copiază automat în clipboard la fiecare pauză și la oprire. */
+let copyWarned = false;
+async function copyQuiet(t){
+  t = (t||'').trim(); if(!t) return;
+  try{
+    await navigator.clipboard.writeText(t);
+    const p = $('copyState'); p.textContent = 'copiat '+hms(new Date()); p.className = 'pill ok'; copyWarned = false;
+  }catch(e){
+    const p = $('copyState'); p.textContent = 'copiere refuzată'; p.className = 'pill warn';
+    if(!copyWarned){ copyWarned = true; note('Browserul a refuzat copierea automată (fereastra nu e activă?). Apasă „Copiază ciorna”.','warn'); }
+  }
+}
+function renderCopyMode(){
+  syncMode();
+  const m = S.set.mode;
+  $('selMode').value = m; $('btnCopyDraft').style.display = m==='copy' ? 'inline-block' : 'none';
+  $('copyHint').style.display = m==='copy' ? 'block' : 'none';
+  $('meetHint').style.display = m==='meeting' ? 'block' : 'none';
+  if(m!=='copy'){ $('copyState').textContent = ''; $('copyState').className = 'pill'; }
+  if(m!=='meeting'){ $('meetState').textContent = ''; $('meetState').className = 'pill'; }
+  $('btnSave').textContent = m==='copy' ? 'Salvează în jurnal (Ctrl+Enter)' : 'Salvează (Ctrl+Enter)';
+  $('btnRec').title = m==='meeting' ? 'Meeting notes: transcriere continuă într-o singură intrare' : '';
+}
+
+/* ===== Meeting notes: transcriere continuă, o singură intrare pentru toată ședința ===== */
+const MEET_TOPIC = 'Meeting notes';
+const newMeet = started => ({startedAt:started || new Date(), file:null, obj:null, closed:false, topic:'', lastText:'', pending:0});
+function meetingText(){ return meetingFormat(S.mt, {punct:S.set.punct}); }
+function syncMt(r){
+  const segs = S.vl.bodySegs();
+  if(r && (r.kind==='topic' || (r.kind==='command' && (r.cmd==='new'||r.cmd==='set'||r.stop)))) S.mt = [];
+  for(let i=S.mt.length;i<segs.length;i++) S.mt.push({t:S.segTime || new Date(), text:segs[i]});
+  if(S.mt.length > segs.length) S.mt.length = segs.length;
+}
+/* Scrie (sau rescrie) fișierul ședinței. Instantaneu luat imediat, scrierea merge pe rând. */
+function meetingSave(final, forced){
+  const m = S.meet; if(!m || m.closed) return Promise.resolve();
+  const text = [S.base, meetingText()].filter(Boolean).join('\n\n');
+  const topic = forced && forced.topic !== undefined ? forced.topic : (m.topic || S.vl.topic);
+  if(!text.trim()){ if(final) m.closed = true; return Promise.resolve(); }
+  if(!final && (text === m.lastText || m.pending > 1)) return Promise.resolve();
+  if(final) m.closed = true;
+  m.lastText = text; m.pending++;
+  const e = mkEntry(topic || MEET_TOPIC, text, m.startedAt);
+  const err0 = readyErr();
+  S.meetChain = S.meetChain.then(async () => {
+    try{
+      if(err0) throw new Error(err0.msg);
+      if(m.file) e._file = m.file;
+      const name = isOD() ? await writeEntryGraph(e) : await writeEntryLocal(e);
+      m.file = name; e._file = name;
+      if(!m.obj){ m.obj = e; S.entries.push(e); sortEntries(S.entries); } else Object.assign(m.obj, {text:e.text, topic:e.topic});
+      const p = $('meetState'); p.textContent = (final ? 'salvat final ' : 'salvat ') + hms(new Date()); p.className = 'pill ok';
+      if(final){
+        if(S.set.xlsx){ try{ await (isOD() ? rebuildXlsxGraph(e.date.slice(0,7)) : rebuildXlsxLocal(e.date.slice(0,7))); }catch(x){} }
+        renderAll(); note('Notițe salvate: '+name,'ok');
+      }
+    }catch(x){
+      const p = $('meetState'); p.textContent = 'salvare eșuată'; p.className = 'pill warn';
+      if(final){
+        if(m.file) e._file = m.file;
+        const o = await outboxGet(); o.push(e); await outboxSet(o);
+        note('Notițele ședinței NU s-au salvat ('+x.message+'). Sunt păstrate pe dispozitiv și se retrimit la următoarea salvare.','err');
+      }
+    }finally{ m.pending--; }
+  }).catch(()=>{});
+  return S.meetChain;
+}
+function meetClose(e, why){            // New/Set/Stop vocal în regim meeting
+  const topic = e.topic;
+  meetingSave(true, {topic});
+  S.meetRoll = why!=='stop' ? true : false;
+}
+function meetAfterVl(r){
+  syncMt(r);
+  if(S.meetRoll){ S.meetRoll = false; S.mt = []; S.meet = newMeet(S.vl.startedAt); }
+}
+async function acquireWake(){ try{ if(navigator.wakeLock && (S.set.meeting || S.eng==='whisper') && !S.wake){ S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); } }catch(e){} }
+function releaseWake(){ try{ S.wake && S.wake.release(); }catch(e){} S.wake = null; }
+document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible' && S.wantListening) acquireWake(); });
+function meetStart(){
+  S.mt = []; S.meet = newMeet(S.startedAt); S.meetRoll = false;
+  clearInterval(S.meetTimer); S.meetTimer = setInterval(() => { if(S.wantListening) meetingSave(false); }, 60000);
+  const p = $('meetState'); p.textContent = 'ședință în curs'; p.className = 'pill ok'; acquireWake();
+}
+function meetEnd(){
+  clearInterval(S.meetTimer); S.meetTimer = null; releaseWake();
+  if(S.meet && !S.meet.closed){ S.vl.finish(); meetingSave(true); }
+  S.meet = null; S.mt = []; S.base = '';
+}
+/* Un segment final de vorbire (de la orice motor) intră în jurnal. */
+function handleSeg(text, opt){
+  const r = S.vl.feed(text, opt);
+  if(r.stop && S.set.copyMode) S.base = S.lastClosed || '';
+  if(S.set.meeting && S.meet) meetAfterVl(r);
+  applySpeech();
+  if(S.set.copyMode && !r.stop && r.kind==='text') copyQuiet($('draft').value);
+  if(r.stop){ if(!S.set.copyMode) S.base = ''; stopRec(false); }
+}
+/* Comanda dată de pe butoane sau vocal. */
+function runCmd(cmd){
+  const act = () => {
+    if((cmd==='new'||cmd==='set') && S.base && !S.vl.hasContent() && !S.set.copyMode && !S.set.meeting){
+      autoSave(mkEntry($('topicIn').value, S.base, S.startedAt)); S.base = ''; $('draft').value = '';
+    }
+    const r = S.vl.command(cmd, '');
+    if(r.stop && S.set.copyMode) S.base = S.lastClosed || '';
+    if(S.set.meeting && S.meet) meetAfterVl(r);
+    applySpeech();
+    if(r.noop) note('Comanda nu are efect acum.','warn');
+    if(r.stop){ if(!S.set.copyMode) S.base = ''; stopRec(false); }
+  };
+  if(!S.wantListening){
+    if(cmd==='new' || cmd==='set'){ startRec().then(() => { if(S.wantListening) act(); }); return; }
+    note('Comanda are sens doar în timpul înregistrării: apasă mai întâi „Înregistrează”.','warn'); return;
+  }
+  act();
+}
+/* ===================== MOTOR WHISPER LOCAL ===================== */
+const ORT_URL  = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.js';
+const VAD_URL  = 'https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/bundle.min.js';
+const VAD_BASE = 'https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/';
+const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+const VAD_REDEMPTION_MS = 1000;       // pauza care încheie o frază
+const MODEL_MB = {'turbo-compact':560, 'turbo-balanced':760, 'turbo-full':1600, 'small-wasm':250, 'test-tiny':45};
+const W = {w:null, ready:false, prof:'', spot:false, id:0, pend:new Map(), info:null, onProg:null, loadRes:null, loadRej:null, busy:false};
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Nu pot încărca '+src)); document.head.append(s); });
+function wStart(){
+  if(W.w) return;
+  W.w = new Worker('asr-worker.js', {type:'module'});
+  W.w.onmessage = ev => {
+    const m = ev.data;
+    if(m.type==='progress'){ W.onProg && W.onProg(m); }
+    else if(m.type==='ready'){ W.ready = true; W.info = m.info; W.loadRes && W.loadRes(m.info); }
+    else if(m.type==='result'){ const p = W.pend.get(m.id); if(p){ W.pend.delete(m.id); p.res(m); } }
+    else if(m.type==='error'){
+      if(m.where==='load'){ W.loadRej && W.loadRej(new Error(m.message)); }
+      else { const p = W.pend.get(m.id); if(p){ W.pend.delete(m.id); p.rej(new Error(m.message)); } }
+    }
+  };
+  W.w.onerror = e => { W.loadRej && W.loadRej(new Error('Worker: '+(e.message||'nu pornește'))); };
+}
+function wReset(){ if(W.w){ W.w.terminate(); } W.w = null; W.ready = false; W.info = null; W.pend.clear(); }
+function wLoad(profile, spotter){ wStart(); return new Promise((res, rej) => { W.loadRes = res; W.loadRej = rej; W.w.postMessage({type:'load', profile, spotter}); }); }
+function wAsr(model, audio){
+  const id = ++W.id;
+  return new Promise((res, rej) => { W.pend.set(id, {res, rej}); W.w.postMessage({type:'asr', id, model, lang:S.set.lang, audio}, [audio.buffer]); });
+}
+const modelKey = () => 'jv_mok_'+S.set.model+(S.set.spotter?'+s':'');
+function engErrText(msg){
+  if(/WEBGPU_LIPSA/.test(msg)) return 'Acest browser/dispozitiv nu oferă WebGPU, necesar pentru large-v3-turbo. Alege în Setări modelul „small · fără WebGPU”, sau folosește motorul 2 (browser). Apasă „Verifică dispozitivul” în Setări.';
+  if(/fetch|network|Failed|load/i.test(msg) && !/shader|f16/i.test(msg)) return 'Nu pot descărca modelul sau bibliotecile (huggingface.co / cdn.jsdelivr.net). Verifică internetul; într-o rețea de firmă cere deblocarea acestor două adrese. Detaliu: '+msg;
+  return 'Eroare Whisper: '+msg;
+}
+function renderEngine(){
+  const wh = S.set.engine==='whisper';
+  $('selEngine').value = S.set.engine; $('setModel').value = S.set.model; $('setSpot').checked = !!S.set.spotter;
+  const box = $('engBox'); box.style.display = wh ? 'block' : 'none';
+  if(!wh) return;
+  if(W.busy) return;
+  const ready = W.ready && W.prof===S.set.model && W.spot===!!S.set.spotter;
+  $('btnPrep').style.display = ready ? 'none' : 'inline-block';
+  $('engProg').style.display = 'none';
+  if(ready){ const d = W.info ? W.info.device+' · '+(typeof W.info.dtype==='object' ? Object.values(W.info.dtype)[0] : W.info.dtype) : ''; $('engText').textContent = 'Whisper pregătit ('+d+'). Frazele se transcriu după fiecare pauză de ~1 s.'; }
+  else $('engText').textContent = localStorage.getItem(modelKey()) ? 'Modelul va fi încărcat din cache la pornire.' : 'Prima utilizare: modelul (≈'+(MODEL_MB[S.set.model]||'?')+' MB) se descarcă o singură dată și rămâne în browser. Fă-o pe Wi-Fi.';
+  $('btnPrep').textContent = localStorage.getItem(modelKey()) ? 'Încarcă modelul acum' : 'Descarcă și pregătește modelul';
+}
+async function prepareModel(){
+  if(W.busy) return false;
+  const prof = S.set.model, sp = !!S.set.spotter;
+  W.busy = true; const box = $('engBox'); box.style.display = 'block';
+  $('btnPrep').style.display = 'none'; $('engProg').style.display = 'inline-block'; $('engProg').removeAttribute('value'); $('engText').textContent = 'Se pregătește modelul…';
+  try{
+    if(W.w && (W.prof!==prof || W.spot!==sp)) wReset();
+    if(!W.ready){
+      W.onProg = m => {
+        const mb = x => Math.round(x/1048576);
+        $('engText').textContent = `Descărcare: ${mb(m.loaded)} / ${mb(m.total)} MB`;
+        if(m.total) { $('engProg').max = m.total; $('engProg').value = m.loaded; }
+      };
+      await wLoad(prof, sp);
+    }
+    W.prof = prof; W.spot = sp;
+    localStorage.setItem(modelKey(), '1');
+    try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+    return true;
+  }catch(x){
+    wReset(); $('engText').textContent = engErrText(String(x.message||x)); note($('engText').textContent,'err');
+    return false;
+  }finally{ W.busy = false; if(W.ready) renderEngine(); else { $('btnPrep').style.display = 'inline-block'; $('engProg').style.display = 'none'; } }
+}
+async function ensureModel(){
+  if(W.ready && W.prof===S.set.model && W.spot===!!S.set.spotter) return true;
+  if(!localStorage.getItem(modelKey())){ renderEngine(); note('Mai întâi pregătește modelul Whisper (butonul din blocul Dictare).','warn'); return false; }
+  return prepareModel();
+}
+function renderAsrState(){
+  S.interim = S.speaking ? '… (vorbești)' : (S.asrN ? '… (se transcrie '+S.asrN+')' : '');
+  if(S.eng==='whisper') renderLive();
+}
+function enqueueSegment(audio){
+  const item = {audio, t:new Date()};
+  S.asrN++; renderAsrState();
+  S.asrChain = S.asrChain.then(async () => {
+    try{ await processSegment(item); }
+    catch(e){ note('Whisper: '+(e.message||e),'err'); }
+    finally{ S.asrN--; renderAsrState(); }
+  });
+}
+async function processSegment(item){
+  if(!S.wantListening && !S.drain) return;
+  const audio = item.audio, secs = audio.length/16000, paused = S.vl.mode==='paused';
+  if(paused && secs > 4.5) return;                                   // în pauză contează doar comenzile scurte
+  S.segTime = item.t;
+  try{
+    if(S.set.spotter && W.info && W.info.spotter && secs < 3.5){      // detector rapid de comenzi engleze
+      const r = await wAsr('spot', audio.slice());
+      const m = matchCommand(r.text, S.set.lang, true);
+      if(m && !m.arg){ if(S.wantListening || S.drain) handleSeg(r.text, {cmd:m}); return; }
+    }
+    if(!S.wantListening && !S.drain) return;
+    const r = await wAsr('main', audio);
+    if(isGhost(r.text, secs)) return;
+    if(S.wantListening || S.drain) handleSeg(r.text, paused ? {cmdOnly:true} : undefined);
+  }finally{ S.segTime = null; }
+}
+async function launchWhisper(){
+  await loadScript2();
+  S.vad = await vad.MicVAD.new({
+    model:'v5', baseAssetPath:VAD_BASE, onnxWASMBasePath:ORT_BASE,
+    positiveSpeechThreshold:0.45, negativeSpeechThreshold:0.3, redemptionMs:VAD_REDEMPTION_MS, preSpeechPadMs:600, minSpeechMs:300,
+    getStream: async () => S.stream, pauseStream: async () => {}, resumeStream: async () => S.stream,
+    onSpeechStart: () => { S.speaking = true; renderAsrState(); },
+    onSpeechEnd: a => { S.speaking = false; enqueueSegment(a); },
+    onVADMisfire: () => { S.speaking = false; renderAsrState(); }
+  });
+  await S.vad.start(); S.listening = true; renderLive();
+}
+async function loadScript2(){ if(window.vad) return; if(!window.ort) await loadScript(ORT_URL); await loadScript(VAD_URL); }
+async function stopWhisper(drain){
+  S.drain = !!drain;
+  try{ if(S.vad) await S.vad.pause(); }catch(e){}
+  if(drain) await new Promise(r => setTimeout(r, 80));
+  if(drain){ try{ await S.asrChain; }catch(e){} }
+  try{ if(S.vad) await S.vad.destroy(); }catch(e){}
+  S.vad = null; S.drain = false; S.speaking = false; S.interim = '';
+  finishRec();
+}
+async function diag(){
+  const out = $('diagOut'); out.style.display = 'block'; const L = [];
+  L.push('Browser: '+navigator.userAgent);
+  L.push('Context securizat (https): '+(window.isSecureContext?'da':'NU'));
+  if(navigator.deviceMemory) L.push('Memorie (aprox.): '+navigator.deviceMemory+' GB');
+  if(!navigator.gpu) L.push('WebGPU: NU este disponibil în acest browser (Chrome/Edge ≥ 113 pe Windows, Chrome ≥ 121 pe Android 12+).');
+  else{
+    try{
+      const ad = await navigator.gpu.requestAdapter();
+      if(!ad) L.push('WebGPU: există, dar nu s-a găsit niciun adaptor GPU (drivere?).');
+      else{
+        const inf = ad.info || (ad.requestAdapterInfo ? await ad.requestAdapterInfo() : {});
+        L.push('WebGPU: DA · '+[inf.vendor, inf.architecture, inf.description].filter(Boolean).join(' / '));
+        L.push('shader-f16 (necesar pentru profilul Compact): '+(ad.features.has('shader-f16')?'da':'nu → se folosește varianta q4, puțin mai mare'));
+        L.push('Limită buffer: '+Math.round((ad.limits.maxBufferSize||0)/1048576)+' MB');
+      }
+    }catch(e){ L.push('WebGPU: eroare '+e.message); }
+  }
+  try{ const est = await navigator.storage.estimate(); L.push(`Spațiu browser: folosit ${Math.round(est.usage/1048576)} MB din ${Math.round(est.quota/1048576)} MB`); }catch(e){}
+  out.textContent = L.join('\n');
+}
+
 async function startRec(){
   if(S.wantListening) return;
-  if(!SR){ note('Acest browser nu are recunoaștere vocală (folosește Chrome sau Edge). Poți dicta cu microfonul tastaturii în caseta de text.','err'); return; }
+  const wh = S.set.engine==='whisper';
+  if(wh){ if(!await ensureModel()) return; }
+  else if(!SR){ note('Acest browser nu are recunoaștere vocală (folosește Chrome sau Edge). Poți dicta cu microfonul tastaturii în caseta de text.','err'); return; }
+  S.eng = wh ? 'whisper' : 'browser';
   S.wantListening = true; S.quick = 0; S.silent = 0;
   if(!S.startedAt) S.startedAt = new Date();
   S.base = $('draft').value.trim();
-  S.committed = []; S.cur = []; S.interim = '';
-  renderRec(); $('stamp').textContent = S.startedAt.toLocaleString('ro-RO');
-  try{ await openMic(); }catch(e){ note('Microfon: '+(e.name||e)+' — verifică permisiunea browserului.','warn'); }
-  launchRec();
+  S.interim = '';
+  S.vl.lang = S.set.lang; S.vl.punct = S.set.punct; S.vl.reset(S.startedAt);
+  const t0 = cleanTopic($('topicIn').value); if(t0) S.vl.setTopic(t0);
+  if(S.set.meeting) meetStart();
+  renderRec(); $('stamp').textContent = S.startedAt.toLocaleString('ro-RO'); renderLive();
+  try{ await openMic(); }catch(e){ note('Microfon: '+(e.name||e)+' — verifică permisiunea browserului.','warn'); if(wh){ S.wantListening = false; finishRec(); return; } }
+  if(wh){
+    acquireWake();
+    try{ await launchWhisper(); }
+    catch(x){ note('Nu pot porni detectorul de vorbire: '+(x.message||x)+'. Verifică accesul la cdn.jsdelivr.net.','err'); S.wantListening = false; try{ S.vad && await S.vad.destroy(); }catch(e){} S.vad = null; finishRec(); }
+  } else launchRec();
 }
 function launchRec(){
   if(!S.wantListening) return;
-  const r = new SR(); let got = false;
+  const r = new SR(); let got = false, done = 0;
   r.lang = LANGS[S.set.lang].code; r.continuous = !ANDROID; r.interimResults = true; r.maxAlternatives = 1;
   S.rec = r; S.lastStart = Date.now();
   r.onstart = () => { S.listening = true; renderLive(); };
   r.onresult = ev => {
-    got = true; S.cur = []; S.interim = '';
-    for(let i=0;i<ev.results.length;i++){
-      const res = ev.results[i];
-      if(res.isFinal) S.cur.push(res[0].transcript.trim()); else S.interim += res[0].transcript;
-    }
-    S.quick = 0; S.silent = 0; applySpeech();
+    got = true; S.quick = 0; S.silent = 0;
+    for(; done<ev.results.length && ev.results[done].isFinal; done++) handleSeg(ev.results[done][0].transcript.trim());
+    S.interim = '';
+    for(let i=done;i<ev.results.length;i++) S.interim += ev.results[i][0].transcript;
+    applySpeech();
   };
   r.onerror = ev => {
     if(ev.error==='no-speech'||ev.error==='aborted') return;
@@ -399,23 +1090,25 @@ function launchRec(){
     } else note('Eroare recunoaștere: '+ev.error,'warn');
   };
   r.onend = () => {
-    S.listening = false;
-    S.committed.push(...S.cur); S.cur = []; S.interim = '';
+    S.listening = false; S.interim = '';
     if(S.wantListening){
-      if(!got && ++S.silent >= 3){ S.wantListening=false; note('Oprit automat: trei pauze la rând fără vorbire.','warn'); finishRec(); return; }
+      if(!S.set.meeting && !got && ++S.silent >= 3){ S.wantListening=false; note('Oprit automat: trei pauze la rând fără vorbire.','warn'); finishRec(); return; }
       if(Date.now()-S.lastStart < 700 && ++S.quick >= 4){ S.wantListening=false; note('Recunoașterea se oprește imediat după pornire. Încearcă în Chrome sau verifică microfonul.','err'); finishRec(); return; }
       setTimeout(launchRec, ANDROID ? 150 : 200);
     } else finishRec();
   };
   try{ r.start(); }catch(e){ note('Nu pot porni recunoașterea: '+e.message,'err'); S.wantListening=false; finishRec(); }
 }
-function stopRec(){
+function stopRec(drain){
   if(!S.wantListening) return;
   S.wantListening = false; renderRec();
+  if(S.eng==='whisper'){ stopWhisper(drain !== false); return; }
   try{ S.rec && S.rec.stop(); }catch(e){ finishRec(); }
 }
 function finishRec(){
-  S.listening = false; renderRec(); applySpeech(); closeMic();
+  S.listening = false; S.vl.finish(); renderRec(); applySpeech(); closeMic();
+  if(S.set.meeting){ const was = S.meet; meetEnd(); if(was) resetDraft(); return; }
+  if(S.set.copyMode){ copyQuiet($('draft').value); return; }
   if(S.set.autosave && $('draft').value.trim()) save();
 }
 
@@ -460,6 +1153,7 @@ async function loadAllLocal(){
 const entryBase = e => `${e.date}_${e.time.replace(/:/g,'')}_${safeDevice(e.device)}`;
 /* Un fișier pe intrare: AAAA-LL-ZZ_HHMMSS_dispozitiv.md (sufix -2, -3 dacă există deja). */
 async function writeEntryLocal(e){
+  if(e._file){ const fh0 = await S.dir.getFileHandle(e._file, {create:true}); const w0 = await fh0.createWritable(); await w0.write(entryToMd(e)); await w0.close(); return e._file; }
   const base = entryBase(e);
   let name = base + '.md', n = 1;
   for(;;){
@@ -492,7 +1186,7 @@ const tokSave = t => { try{ t ? localStorage.setItem('jv_tok', JSON.stringify(t)
 
 async function msLogin(silent){
   const cid = (S.set.clientId||'').trim();
-  if(!cid){ note('Introdu Client ID în Setări.','err'); document.querySelector('details').open = true; return; }
+  if(!cid){ note('Introdu Client ID în Setări.','err'); $('setBox').open = true; return; }
   if(!/^https?:$/.test(location.protocol)){ note('Autentificarea Microsoft merge doar din pagina găzduită (https), nu dintr-un fișier local.','err'); return; }
   const verifier = rnd(48), state = rnd(16);
   const challenge = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
@@ -576,6 +1270,12 @@ async function loadAllGraph(){
   S.entries = sortEntries(Object.values(cache).flat().concat(pend)); renderAll();
 }
 async function writeEntryGraph(e){
+  if(e._file){
+    const r0 = await gfetch(`/me/drive/special/approot:/${encodeURIComponent(e._file)}:/content?@microsoft.graph.conflictBehavior=replace`, {method:'PUT', headers:{'Content-Type':'text/markdown; charset=utf-8'}, body:entryToMd(e)});
+    if(!r0.ok) throw await httpErr(r0);
+    try{ const cache = (await idbGet('gcache')) || {}; cache[e._file] = [e]; await idbSet('gcache', cache); }catch(x){}
+    return e._file;
+  }
   const base = entryBase(e); let name = base + '.md', n = 1;
   for(;;){
     const r = await gfetch(`/me/drive/special/approot:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=fail`,
@@ -597,8 +1297,10 @@ async function rebuildXlsxGraph(month){
 
 /* --- coadă offline (OneDrive) --- */
 const queueGet = async () => { try{ return (await idbGet('pending')) || []; }catch(e){ return []; } };
-async function queueSet(a){ await idbSet('pending', a); renderPending(a.length); }
-const renderPending = n => { $('pending').textContent = n ? n+' în așteptare' : ''; };
+async function queueSet(a){ await idbSet('pending', a); S.qn = a.length; renderPending(); }
+const renderPending = () => { const n = S.qn + S.on; $('pending').textContent = n ? n+' în așteptare' : ''; };
+const outboxGet = async () => { try{ return (await idbGet('outbox')) || []; }catch(e){ return []; } };
+async function outboxSet(a){ await idbSet('outbox', a); S.on = a.length; renderPending(); }
 async function queueFlush(){
   if(S.flushing || !isOD() || !tokLoad()) return; S.flushing = true;
   try{
@@ -632,41 +1334,218 @@ function renderFolder(){
 
 /* --- salvare --- */
 function resetDraft(){
-  S.committed=[]; S.cur=[]; S.interim=''; S.base=''; S.topicEdited=false; S.startedAt=null;
+  S.interim=''; S.base=''; S.startedAt=null; S.vl.reset(null);
   $('draft').value=''; $('topicIn').value=''; $('stamp').textContent=''; renderLive();
 }
+const mkEntry = (topic, text, when) => { when = when || new Date(); return {date:ymd(when), time:hms(when), lang:S.set.lang, topic:cleanTopic(topic)||'Necategorizat', text:String(text).trim(), device:S.set.device}; };
+/* Verifică dacă se poate scrie acum; întoarce {msg, act} sau null. */
+function readyErr(){
+  if(!S.set.deviceSet) return {msg:'Mai întâi dă un nume acestui dispozitiv (ex.: birou, laptop, telefon) în Setări și apasă Enter.', act:'device'};
+  if(isOD()){ if(!tokLoad()) return {msg:'Mai întâi conectează-te la OneDrive (apasă „OneDrive: neconectat” sus).'}; }
+  else if(!S.dir) return {msg:'Mai întâi alege folderul (Setări).', act:'dir'};
+  return null;
+}
+/* Scrie o intrare în stocare; întoarce {msg, kind}. */
+async function commitEntry(e){
+  let name;
+  if(isOD()){
+    try{ name = await writeEntryGraph(e); }
+    catch(x){
+      if(x.auth || isNet(x)){
+        const q = await queueGet(); q.push(e); await queueSet(q);
+        S.entries.push(e); sortEntries(S.entries);
+        if(x.auth) handleGraphErr(x);
+        return {kind:'warn', msg: x.auth ? 'Sesiune OneDrive expirată: intrarea e păstrată pe dispozitiv; reconectează-te (butonul „OneDrive” sus).' : 'Fără conexiune: intrarea e păstrată pe dispozitiv și se trimite la reconectare.'};
+      }
+      throw x;
+    }
+  } else name = await writeEntryLocal(e);
+  if(e._file){ const ex = S.entries.find(x => x._file===e._file); if(ex) Object.assign(ex, {text:e.text, topic:e.topic}); else S.entries.push(e); } else S.entries.push(e);
+  sortEntries(S.entries);
+  let msg = 'Salvat: '+name, kind = 'ok';
+  if(S.set.xlsx){
+    try{ await (isOD() ? rebuildXlsxGraph(e.date.slice(0,7)) : rebuildXlsxLocal(e.date.slice(0,7))); msg += ' · Excel actualizat'; }
+    catch(x){ kind = 'warn'; msg += ' · Excel NEACTUALIZAT ('+(x.name||x.status||'eroare')+'): dacă e deschis în Excel, închide-l și apasă „Reconstruiește Excel”.'; }
+  }
+  return {msg, kind};
+}
 async function save(){
+  if(S.set.meeting && S.meet){ if(S.wantListening) stopRec(); else { meetEnd(); resetDraft(); } return; }
   if(S.wantListening) stopRec();
   const text = $('draft').value.trim();
   if(!text){ note('Nu e nimic de salvat.','warn'); return; }
-  if(!S.set.deviceSet){ document.querySelector('details').open = true; $('setDevice').focus(); note('Mai întâi dă un nume acestui dispozitiv (ex.: birou, laptop, telefon) în Setări și apasă Enter.','err'); return; }
-  if(isOD()){ if(!tokLoad()){ note('Mai întâi conectează-te la OneDrive (apasă „OneDrive: neconectat” sus).','err'); return; } }
-  else if(!S.dir){ note('Mai întâi alege folderul (Setări).','err'); if(S.pendingDir) reconnectDir(); return; }
-  const when = S.startedAt || new Date();
-  const e = {date:ymd(when), time:hms(when), lang:S.set.lang, topic:cleanTopic($('topicIn').value)||'Necategorizat', text, device:S.set.device};
-  try{
-    let name;
-    if(isOD()){
-      try{ name = await writeEntryGraph(e); }
-      catch(x){
-        if(x.auth || isNet(x)){
-          const q = await queueGet(); q.push(e); await queueSet(q);
-          S.entries.push(e); sortEntries(S.entries); resetDraft(); renderAll();
-          note(x.auth ? 'Sesiune OneDrive expirată: intrarea e păstrată pe dispozitiv; reconectează-te (butonul „OneDrive” sus).' : 'Fără conexiune: intrarea e păstrată pe dispozitiv și se trimite la reconectare.','warn');
-          if(x.auth) handleGraphErr(x);
-          return;
-        }
-        throw x;
-      }
-    } else name = await writeEntryLocal(e);
-    S.entries.push(e); sortEntries(S.entries);
-    let msg = 'Salvat: '+name;
-    if(S.set.xlsx){
-      try{ await (isOD() ? rebuildXlsxGraph(e.date.slice(0,7)) : rebuildXlsxLocal(e.date.slice(0,7))); msg += ' · Excel actualizat'; }
-      catch(x){ note(msg+' · Excel NEACTUALIZAT ('+(x.name||x.status||'eroare')+'): dacă e deschis în Excel, închide-l și apasă „Reconstruiește Excel”.','warn'); resetDraft(); renderAll(); return; }
+  const err = readyErr();
+  if(err){
+    if(err.act==='device'){ $('setBox').open = true; $('setDevice').focus(); }
+    if(err.act==='dir' && S.pendingDir) reconnectDir();
+    note(err.msg,'err'); return;
+  }
+  const e = mkEntry($('topicIn').value, text, S.startedAt);
+  try{ const r = await commitEntry(e); resetDraft(); renderAll(); note(r.msg, r.kind); outboxFlush(); }
+  catch(x){ note('Salvare eșuată: '+x.message,'err'); }
+}
+/* Intrări închise prin comandă vocală (New/Set/Stop): se salvează automat, pe rând. Dacă nu merge, se păstrează pe dispozitiv. */
+function autoSave(e){
+  S.saveChain = S.saveChain.then(async () => {
+    try{
+      const err = readyErr(); if(err) throw new Error(err.msg);
+      const r = await commitEntry(e); renderAll(); note(r.msg, r.kind); await outboxFlush(true);
+    }catch(x){
+      const o = await outboxGet(); o.push(e); await outboxSet(o);
+      note('Intrarea „'+e.topic+'” NU s-a salvat ('+x.message+'). E păstrată pe dispozitiv și se retrimite la următoarea salvare.','err');
     }
-    note(msg,'ok'); resetDraft(); renderAll();
-  }catch(x){ note('Salvare eșuată: '+x.message,'err'); }
+  }).catch(()=>{});
+  return S.saveChain;
+}
+let outFlushing = false;
+async function outboxFlush(inChain){
+  if(outFlushing) return; outFlushing = true;
+  try{
+    let o = await outboxGet(); if(!o.length || readyErr()) return;
+    let n = 0;
+    while(o.length){ try{ await commitEntry(o[0]); }catch(x){ break; } o.shift(); n++; }
+    await outboxSet(o);
+    if(n){ renderAll(); note(n+' intrări păstrate pe dispozitiv au fost salvate.','ok'); }
+  }finally{ outFlushing = false; }
+}
+
+/* --- listare / ștergere în stocare: curățare și deschidere --- */
+const fmtKB = b => b>=1048576 ? (b/1048576).toFixed(1)+' MB' : Math.max(1,Math.round(b/1024))+' KB';
+async function storeList(){
+  if(isOD()){
+    if(!tokLoad()) throw authErr();
+    const out = []; let url = '/me/drive/special/approot/children?$top=200';
+    while(url){
+      const r = await gfetch(url); if(!r.ok) throw await httpErr(r);
+      const j = await r.json();
+      for(const it of j.value) out.push({name:it.name, id:it.id, size:it.size||0, webUrl:it.webUrl, isFolder:!!it.folder, mtime:Date.parse(it.lastModifiedDateTime)||0, dl:it['@microsoft.graph.downloadUrl']});
+      url = j['@odata.nextLink'] || null;
+    }
+    return out;
+  }
+  if(!S.dir) throw new Error('Alege folderul (Setări).');
+  const out = [];
+  for await (const [name,h] of S.dir.entries()){
+    if(h.kind==='file'){ const f = await h.getFile(); out.push({name, size:f.size, isFolder:false, mtime:f.lastModified, handle:h}); }
+    else out.push({name, isFolder:true, size:0});
+  }
+  return out;
+}
+async function storeRead(it, bin){
+  if(it.handle){ const f = await it.handle.getFile(); return bin ? new Uint8Array(await f.arrayBuffer()) : f.text(); }
+  let r;
+  if(it.dl){ r = await fetch(it.dl); if(!r.ok) throw Object.assign(new Error('descărcare '+r.status),{status:r.status}); }
+  else { r = await gfetch(`/me/drive/items/${it.id}/content`); if(!r.ok) throw await httpErr(r); }
+  return bin ? new Uint8Array(await r.arrayBuffer()) : r.text();
+}
+async function storeDelete(it){
+  if(!isOD()){ await S.dir.removeEntry(it.name); return; }
+  const r = await gfetch(`/me/drive/items/${it.id}`, {method:'DELETE'});
+  if(!r.ok && r.status!==404) throw await httpErr(r);
+}
+const storeErr = x => { if(x && x.auth) handleGraphErr(x); else note((x && x.message) || String(x), 'err'); };
+
+const CLEAN_DAYS = 60;
+function closeClean(){ const b = $('cleanBox'); b.style.display = 'none'; b.textContent = ''; }
+async function cleanStart(){
+  try{
+    note('Analizez fișierele…');
+    if(isOD()){ await queueFlush(); }
+    const list = await storeList();
+    const cutD = new Date(Date.now() - CLEAN_DAYS*864e5), cutoff = ymd(cutD);
+    const byName = new Map(list.map(f=>[f.name,f]));
+    // intrările din fiecare .md (OneDrive: din cache-ul local, completat la nevoie)
+    const mdE = {};
+    let cache = {}; if(isOD()){ try{ cache = (await idbGet('gcache')) || {}; }catch(e){} }
+    const mds = list.filter(f => !f.isFolder && /^\d{4}-\d{2}-\d{2}(?:_\d{6})?_.+\.md$/.test(f.name));
+    for(let i=0;i<mds.length;i+=8){
+      await Promise.all(mds.slice(i,i+8).map(async f => { mdE[f.name] = cache[f.name] || parseMd(await storeRead(f)); }));
+    }
+    // Excel-urile lunilor vechi care au fișiere .md
+    const oldMonths = [...new Set(mds.filter(f => f.name.slice(0,10) < cutoff).map(f=>f.name.slice(0,7)))];
+    const xlE = {};
+    for(const m of oldMonths){
+      const f = byName.get(`Jurnal_${m}.xlsx`);
+      if(!f){ xlE[m] = null; continue; }
+      try{ xlE[m] = await readXlsx(await storeRead(f, true)); }catch(e){ xlE[m] = null; }
+    }
+    const plan = planCleanup(list, mdE, xlE, cutoff, cutD.getTime());
+    renderClean(plan, byName, cutD);
+    $('note').textContent = '';
+  }catch(x){ storeErr(x); }
+}
+function renderClean(plan, byName, cutD){
+  const box = $('cleanBox'); box.textContent = ''; box.style.display = 'block';
+  const sel = [];   // {name, cb}
+  const section = (title, items) => {
+    box.append(el('div',{class:'hint'}, title));
+    const lst = el('div',{class:'cleanlist'});
+    for(const it of items){
+      const cb = el('input',{type:'checkbox'}); cb.checked = true;
+      cb.addEventListener('change', upd);
+      lst.append(el('label',{}, cb, ' ', it.label));
+      sel.push({names:it.names, cb, size:it.names.reduce((s,n)=>s+(byName.get(n).size||0),0)});
+    }
+    box.append(lst);
+  };
+  box.append(el('h2',{},'Curățare spațiu'), el('div',{class:'hint'}, `Se șterg doar fișierele mai vechi de ${CLEAN_DAYS} de zile (înainte de ${cutD.toLocaleDateString('ro-RO')}). Tot ce e mai nou se păstrează.`));
+  if(plan.junk.length) section('Duplicate, fișiere temporare și alte fișiere (nu sunt intrări .md sau Excel lunar):',
+    plan.junk.map(j => ({names:[j.name], label:`${j.name} — ${j.reason}`})));
+  const months = {}; for(const o of plan.oldMd) (months[o.month] = months[o.month] || []).push(o.name);
+  const mk = Object.keys(months).sort();
+  if(mk.length) section('Intrări .md din luni vechi, verificate integral în Excel-ul lunar (Excel-ul rămâne):',
+    mk.map(m => ({names:months[m], label:`${m}: ${months[m].length} fișiere .md`})));
+  if(plan.kept.length){
+    box.append(el('div',{class:'hint'}, 'Păstrate (nu se șterg):'));
+    box.append(el('div',{class:'cleanlist'}, ...plan.kept.map(k => el('label',{}, `${k.month}: ${k.reason}`))));
+  }
+  if(!sel.length){ box.append(el('div',{}, `Nimic de curățat (nimic mai vechi de ${CLEAN_DAYS} de zile care să respecte condițiile).`), el('div',{class:'row',style:'margin-top:8px'}, el('button',{onclick:closeClean},'Închide'))); return; }
+  const go = el('button',{class:'primary'}), info = el('span',{class:'hint'});
+  function upd(){
+    const ch = sel.filter(s=>s.cb.checked), n = ch.reduce((s,x)=>s+x.names.length,0), sz = ch.reduce((s,x)=>s+x.size,0);
+    go.textContent = `Șterge selectate (${n})`; go.disabled = !n; info.textContent = n ? `≈ ${fmtKB(sz)} eliberați` : '';
+  }
+  go.onclick = async () => {
+    const names = sel.filter(s=>s.cb.checked).flatMap(s=>s.names);
+    go.disabled = true; let done = 0, fail = 0;
+    for(let i=0;i<names.length;i+=5){
+      await Promise.all(names.slice(i,i+5).map(async n => { try{ await storeDelete(byName.get(n)); done++; }catch(x){ fail++; if(x.auth) handleGraphErr(x); } }));
+      note(`Șterg… ${done+fail}/${names.length}`);
+    }
+    closeClean();
+    try{ await loadAll(); }catch(x){}
+    note(`Șterse ${done} fișiere`+(fail?`, ${fail} eșuate`:'')+(isOD()?'. Sunt în Coșul de reciclare OneDrive (recuperabile).':'.')+' Lista de mai jos arată doar intrările rămase ca .md; lunile vechi sunt în Excel.', fail?'warn':'ok');
+  };
+  box.append(el('div',{class:'hint'}, isOD() ? 'Ștergerea mută fișierele în Coșul de reciclare OneDrive; le poți restaura de acolo.' : 'Atenție: în folderul local ștergerea e definitivă.'));
+  box.append(el('div',{class:'row',style:'margin-top:8px'}, go, el('button',{onclick:closeClean},'Anulează'), info));
+  upd();
+}
+/* Deschide un link într-o filă nouă (fila se deschide imediat, ca să nu o blocheze browserul). */
+async function openLater(getUrl){
+  const w = window.open('', '_blank');
+  try{
+    const url = await getUrl();
+    if(w) w.location.href = url;
+    else { const n = $('note'); n.className = 'note ok'; n.textContent = ''; n.append(el('a',{href:url,target:'_blank',rel:'noopener'},'Apasă aici pentru a deschide')); }
+  }catch(x){ if(w) w.close(); storeErr(x); }
+}
+function openLastXlsx(){
+  if(!isOD()){ note('Cu folderul local, browserul nu poate lansa Excel. Deschide ultimul fișier Jurnal_AAAA-LL.xlsx din folderul „'+(S.dir?S.dir.name:'jurnal')+'” în Explorer.','warn'); return; }
+  openLater(async () => {
+    const xs = (await storeList()).filter(f => /^Jurnal_\d{4}-\d{2}\.xlsx$/.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));
+    if(!xs.length) throw new Error('Nu există încă niciun Excel lunar. Bifează „Actualizează și Excel-ul lunar” în Setări și salvează o intrare.');
+    const last = xs[xs.length-1]; note('Ultimul tabel: '+last.name,'ok');
+    if(!last.webUrl) throw new Error('OneDrive nu a dat adresa fișierului.');
+    return last.webUrl;
+  });
+}
+function openDir(){
+  if(!isOD()){ note('Folder local: '+(S.dir?S.dir.name:'neales')+' — deschide-l din Explorer.','warn'); return; }
+  openLater(async () => {
+    const r = await gfetch('/me/drive/special/approot'); if(!r.ok) throw await httpErr(r);
+    const j = await r.json(); if(!j.webUrl) throw new Error('OneDrive nu a dat adresa dosarului.');
+    return j.webUrl;
+  });
 }
 
 /* --- listă, filtre, copiere --- */
@@ -690,7 +1569,7 @@ function fillSelects(){
   const dl = $('topicList'); dl.textContent='';
   const kt = knownTopics(); kt.forEach(x=>dl.append(el('option',{value:x})));
   const ch = $('topicChips'); ch.textContent='';
-  kt.slice(0,8).forEach(x=>ch.append(el('button',{class:'chip',onclick:()=>{ $('topicIn').value=x; S.topicEdited=true; }},x)));
+  kt.slice(0,8).forEach(x=>ch.append(el('button',{class:'chip',onclick:()=>{ $('topicIn').value=x; S.vl.setTopic(x); }},x)));
 }
 function renderList(){
   const list = $('list'); list.textContent='';
@@ -723,6 +1602,17 @@ function renderStoreUi(){
 }
 $('btnRec').onclick = () => S.wantListening ? stopRec() : startRec();
 $('btnSave').onclick = save;
+$('btnGoSet').onclick = () => { const d = $('setBox'); d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); };
+$('selMode').onchange = e => { if(S.wantListening){ e.target.value = S.set.mode; note('Schimbă regimul după ce oprești înregistrarea.','warn'); return; } S.set.mode = e.target.value; syncMode(); saveSet(); renderCopyMode(); };
+$('selEngine').onchange = e => { if(S.wantListening){ e.target.value = S.set.engine; note('Schimbă motorul după ce oprești înregistrarea.','warn'); return; } S.set.engine = e.target.value; saveSet(); renderEngine(); };
+$('setModel').onchange = e => { if(S.wantListening){ e.target.value = S.set.model; return; } S.set.model = e.target.value; saveSet(); renderEngine(); };
+$('setSpot').onchange = e => { if(S.wantListening){ e.target.checked = !!S.set.spotter; return; } S.set.spotter = e.target.checked; saveSet(); renderEngine(); };
+$('btnPrep').onclick = prepareModel;
+$('btnDiag').onclick = diag;
+$('btnCopyDraft').onclick = () => { const t = $('draft').value.trim(); if(!t){ note('Nu e nimic de copiat.','warn'); return; } copyText(t); };
+$('btnClean').onclick = cleanStart;
+$('btnOpenXlsx').onclick = openLastXlsx;
+$('btnOpenDir').onclick = openDir;
 $('btnClear').onclick = () => { if(S.wantListening) stopRec(); resetDraft(); };
 $('btnFolder').onclick = pickDir;
 $('folderPill').onclick = () => { if(isOD()){ if(!tokLoad()) msLogin(false); } else if(!S.dir) reconnectDir(); };
@@ -742,7 +1632,7 @@ $('btnXlsxAll').onclick = async () => {
   }catch(x){ if(x.auth) handleGraphErr(x); else note('Excel: '+(x.name||x.status||x.message)+' — închide fișierul în Excel și reîncearcă.','err'); }
 };
 ['fSearch','fTopic','fLang','fFrom','fTo'].forEach(id=>$(id).addEventListener('input',()=>{ S.limit=100; renderList(); }));
-$('topicIn').addEventListener('input',()=>{ S.topicEdited = true; });
+$('topicIn').addEventListener('input',()=>{ S.vl.setTopic($('topicIn').value); });
 $('setDevice').onchange = e => { S.set.device = e.target.value.trim()||'laptop'; S.set.deviceSet = true; saveSet(); note('Nume dispozitiv: '+S.set.device,'ok'); };
 $('setStore').onchange = e => { S.set.store = e.target.value; saveSet(); location.reload(); };
 $('setClient').onchange = e => { S.set.clientId = e.target.value.trim(); saveSet(); };
@@ -754,14 +1644,14 @@ document.addEventListener('keydown', e => {
   else if(e.ctrlKey && e.key==='Enter'){ e.preventDefault(); save(); }
   else if(e.altKey && /^[1-5]$/.test(e.key)){ e.preventDefault(); setLang(Object.keys(LANGS)[+e.key-1]); }
 });
-window.addEventListener('online', () => { if(isOD()) queueFlush(); });
+window.addEventListener('online', () => { if(isOD()) queueFlush(); outboxFlush(); });
 
 /* --- pornire --- */
 async function initStore(){
   renderStoreUi(); renderFolder();
-  const p = await queueGet(); renderPending(p.length);
+  const p = await queueGet(); S.qn = p.length; S.on = (await outboxGet()).length; renderPending();
   if(!isOD()){ await initDir(); return; }
-  if(!(S.set.clientId||'').trim()){ banner('Pentru OneDrive: deschide Setări și introdu Client ID-ul aplicației Microsoft.'); document.querySelector('details').open = true; return; }
+  if(!(S.set.clientId||'').trim()){ banner('Pentru OneDrive: deschide Setări și introdu Client ID-ul aplicației Microsoft.'); $('setBox').open = true; return; }
   const res = await msFinishRedirect();
   let silentTried = false; try{ silentTried = Date.now() - Number(localStorage.getItem('jv_silent')||0) < 60000; }catch(e){}
   if(!tokLoad()){
@@ -776,8 +1666,9 @@ async function initStore(){
   try{ await queueFlush(); await loadAllGraph(); }catch(x){ handleGraphErr(x); }
 }
 $('setDevice').value = S.set.device; $('setPunct').checked = S.set.punct; $('setXlsx').checked = S.set.xlsx; $('setAuto').checked = S.set.autosave;
-renderLangs(); renderRec(); renderAll();
-if(!SR) banner('Acest browser nu are recunoaștere vocală. Folosește Chrome sau Edge (sau dictează cu microfonul tastaturii în caseta de text).');
+if(!SR && S.set.engine==='browser') S.set.engine = 'whisper';
+renderLangs(); renderCmds(); renderRec(); renderAll(); renderLive(); renderCopyMode(); renderEngine();
+if(!SR) banner('Acest browser nu are recunoaștere vocală integrată: folosește motorul 1 (Whisper local) sau Chrome/Edge.');
 initStore().catch(e => note('Inițializare: '+e.message,'err'));
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

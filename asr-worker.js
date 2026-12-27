@@ -59,7 +59,7 @@ async function asr(m){
   if(!pipe) throw new Error('Model neîncărcat');
   const t0 = performance.now();
   const opt = {return_timestamps:false};
-  if(m.model!=='spot'){ opt.language = LANGNAME[m.lang] || 'romanian'; opt.task = 'transcribe'; }
+  if(m.model!=='spot'){ if(m.lang!=='auto') opt.language = LANGNAME[m.lang] || 'romanian'; opt.task = 'transcribe'; }   // auto: Whisper ghicește limba fiecărei fraze
   if(m.audio.length > 29*16000){ opt.chunk_length_s = 30; opt.stride_length_s = 5; }
   const out = await pipe(m.audio, opt);
   const text = (Array.isArray(out) ? out.map(o=>o.text).join(' ') : out.text || '').trim();

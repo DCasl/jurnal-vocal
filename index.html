@@ -83,7 +83,8 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
     <button class="rec" id="btnRec">● Înregistrează (F2)</button>
     <div class="meter"><i id="meter"></i></div>
   </div>
-  <div class="row" style="margin-top:8px"><label>Regim: <select id="selMode" class="hl"><option value="normal">Dictare în jurnal</option><option value="copy">Copiere (fără salvare)</option><option value="meeting">Meeting notes (transcriere continuă)</option></select></label> <label>Motor: <select id="selEngine" class="hl"><option value="whisper">1 · Whisper local (large-v3-turbo)</option><option value="browser">2 · Recunoaștere browser</option></select></label><span class="pill" id="copyState"></span><span class="pill" id="meetState"></span></div>
+  <div class="row" style="margin-top:8px"><label>Regim: <select id="selMode" class="hl"><option value="normal">Dictare în jurnal</option><option value="copy">Copiere (fără salvare)</option><option value="meeting">Meeting notes (transcriere continuă)</option></select></label> <label>Motor: <select id="selEngine" class="hl"><option value="whisper">1 · Whisper local (large-v3-turbo)</option><option value="browser">2 · Recunoaștere browser</option></select></label> <label>Sursă audio: <select id="selSource" class="hl"><option value="mic">Microfon</option><option value="system">Audio din sistem (ecran / filă)</option><option value="both">Ambele (microfon + sistem)</option></select></label><span class="pill" id="copyState"></span><span class="pill" id="meetState"></span></div>
+  <div class="hint" id="srcHint" style="display:none"></div>
   <div class="hint" id="engBox" style="display:none"><div class="row"><span id="engText"></span><progress id="engProg" max="100" value="0" style="display:none"></progress><button id="btnPrep" class="primary" style="display:none">Descarcă și pregătește modelul</button></div></div>
   <div class="hint" id="meetHint" style="display:none">Meeting notes: transcriere continuă într-o singură intrare, în paragrafe cu oră [HH:MM:SS] (paragraf nou după o pauză de peste 8 secunde). Se salvează automat la fiecare minut în aceeași intrare și final la „Oprește”. Ecranul rămâne aprins. Nu se oprește singur la tăcere. Aplicația nu deosebește vorbitorii.</div>
   <div class="hint" id="copyHint" style="display:none">Regim copiere: textul dictat se copiază automat în clipboard la fiecare pauză și la oprire, ca să-l lipești în alt program. Nu se salvează în OneDrive/folder decât dacă apeși „Salvează în jurnal”.</div>
@@ -172,13 +173,14 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
 const hms = d => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 
 /* Separă tema rostită („temă X”) din primul segment de vorbire. */
+const kwFor = lang => lang==='auto' ? [].concat(...Object.values(KEYWORDS)) : (KEYWORDS[lang]||[]);
 function parseTopic(segments, lang, known){
   known = known || [];
   const none = {topic:'', rest:segments.slice(), found:false};
   if(!segments.length) return none;
   const w0 = splitWords(segments[0]);
   if(!w0.length) return none;
-  const kws = new Set((KEYWORDS[lang]||[]).map(norm));
+  const kws = new Set(kwFor(lang).map(norm));
   if(!kws.has(norm(cleanWord(w0[0])))) return none;
   let after = w0.slice(1), tail = segments.slice(1);
   if(after.length===0 && tail.length){ after = splitWords(tail[0]); tail = tail.slice(1); }
@@ -216,7 +218,7 @@ function entryToMd(e){
 }
 function parseMd(md){
   const out = []; let cur = null;
-  const re = /^## (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?) · (\w{2}) · (.*) · ([^·]*)$/;
+  const re = /^## (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?) · (\w{2,5}) · (.*) · ([^·]*)$/;
   const flush = () => { if(cur){ cur.text = cur.lines.join('\n').trim(); delete cur.lines; out.push(cur); cur = null; } };
   for(const raw of md.replace(/\r/g,'').split('\n')){
     const m = re.exec(raw);
@@ -365,7 +367,7 @@ const PHRASE_CACHE = {};
 function phrasesFor(lang, onlyEn){
   const key = (onlyEn?'en':'en+'+lang);
   if(PHRASE_CACHE[key]) return PHRASE_CACHE[key];
-  const langs = onlyEn || lang==='en' ? ['en'] : ['en', lang];
+  const langs = onlyEn || lang==='en' ? ['en'] : lang==='auto' ? ['en','ro','de','fr','ru'] : ['en', lang];
   const list = [];
   for(const cmd of CMD_ORDER) for(const lg of langs) for(const ph of (CMD_PHRASES[lg]||{})[cmd]||[]){
     const toks = norm(ph).split(' ');
@@ -477,7 +479,7 @@ class VoiceLog {
       const p = parseTopic(this.head, this.lang, this.known());
       if(p.found){ this.topic = p.topic; this.segs = p.rest; this.head = []; return {kind:'topic'}; }
       const w0 = splitWords(this.head[0]);
-      const kws = new Set((KEYWORDS[this.lang]||[]).map(norm));
+      const kws = new Set(kwFor(this.lang).map(norm));
       if(this.head.length===1 && w0.length===1 && kws.has(norm(cleanWord(w0[0])))) return {kind:'text', waiting:true};   // doar cuvântul „Temă”
       this.segs = this.head; this.head = [];
       return {kind:'text'};
@@ -659,7 +661,7 @@ const el = (tag, props, ...kids) => {
 const HAS_FS = !!window.showDirectoryPicker;
 const ANDROID = /Android/i.test(navigator.userAgent);
 const DEF = {device:'laptop', deviceSet:false, punct:true, xlsx:HAS_FS, autosave:false, lang:'ro',
-  store: HAS_FS ? 'local' : 'onedrive', clientId:'', mode:'normal', copyMode:false, meeting:false, engine:'browser', model:'turbo-compact', spotter:true};
+  store: HAS_FS ? 'local' : 'onedrive', clientId:'', mode:'normal', copyMode:false, meeting:false, engine:'browser', model:'turbo-compact', spotter:true, source:'mic'};
 const S = {set:{...DEF}, entries:[], dir:null, pendingDir:null, wantListening:false, listening:false,
   rec:null, interim:'', base:'', startedAt:null, vl:null, lastClosed:'', mt:[], meet:null, meetChain:Promise.resolve(), meetTimer:null, meetRoll:false, wake:null, vad:null, speaking:false, asrN:0, asrChain:Promise.resolve(), drain:false, segTime:null, eng:'browser', on:0, qn:0, saveChain:Promise.resolve(),
   stream:null, ctx:null, an:null, quick:0, silent:0, lastStart:0, limit:100, flushing:false};
@@ -691,9 +693,12 @@ function renderLangs(){
   Object.entries(LANGS).forEach(([k,v],i)=>{
     box.append(el('button',{class:k===S.set.lang?'sel':'',title:`${v.name} (Alt+${i+1})`,onclick:()=>setLang(k)},v.label));
   });
+  const ok = S.set.engine==='whisper';
+  const ab = el('button',{class:'auto'+(S.set.lang==='auto'?' sel':''), title: ok ? 'Limba se ghicește la fiecare frază (Whisper local). Alt+6' : 'AUTO merge doar cu motorul 1 (Whisper local)', onclick:()=>setLang('auto')},'AUTO'); ab.disabled = !ok; box.append(ab);
 }
 function setLang(k){
   if(S.set.lang===k) return;
+  if(k==='auto' && S.set.engine!=='whisper'){ note('AUTO merge doar cu motorul 1 (Whisper local).','warn'); return; }
   const was = S.wantListening;
   if(was) stopRec();
   S.set.lang = k; saveSet(); renderLangs();
@@ -701,22 +706,52 @@ function setLang(k){
 }
 
 /* --- microfon + indicator de nivel --- */
+function micErr(e){
+  if(e && e.name==='NoDisplayMedia') return 'Acest browser nu poate prelua audio din sistem (pe Android nu e posibil). Alege sursa „Microfon”.';
+  if(e && e.name==='NoSysAudio') return 'Nu s-a primit audio din sistem. La partajare alege „Tot ecranul” (sau o filă) și bifează „Partajează audio din sistem / din filă”.';
+  if(e && e.name==='NotAllowedError') return 'Permisiune refuzată (microfon sau partajare ecran).';
+  return 'Sursă audio: '+((e&&e.name)||e)+' — verifică permisiunile browserului.';
+}
+async function sysAudio(){
+  if(!navigator.mediaDevices.getDisplayMedia) throw Object.assign(new Error('nu e suportat'), {name:'NoDisplayMedia'});
+  const d = await navigator.mediaDevices.getDisplayMedia({video:true, audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}, systemAudio:'include'});
+  const at = d.getAudioTracks();
+  if(!at.length){ d.getTracks().forEach(t=>t.stop()); throw Object.assign(new Error('fără audio'), {name:'NoSysAudio'}); }
+  d.getVideoTracks().forEach(t=>t.stop());
+  at[0].onended = () => { if(S.wantListening){ note('Partajarea audio s-a oprit.','warn'); stopRec(); } };
+  return d;
+}
 async function openMic(){
   if(S.stream) return;
-  S.stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  const src = S.set.source || 'mic';
+  S.raw = [];
+  let mic = null, sys = null;
+  try{
+    if(src!=='system'){ mic = await navigator.mediaDevices.getUserMedia({audio:true}); S.raw.push(mic); }
+    if(src!=='mic'){ sys = await sysAudio(); S.raw.push(sys); }
+  }catch(e){ S.raw.forEach(s => s.getTracks().forEach(t=>t.stop())); S.raw = []; throw e; }
   S.ctx = new (window.AudioContext||window.webkitAudioContext)();
-  const src = S.ctx.createMediaStreamSource(S.stream);
-  S.an = S.ctx.createAnalyser(); S.an.fftSize = 512; src.connect(S.an);
-  const buf = new Uint8Array(S.an.fftSize);
+  if(src==='mic') S.stream = mic;
+  else if(src==='system') S.stream = new MediaStream(sys.getAudioTracks());
+  else{
+    const dest = S.ctx.createMediaStreamDestination();
+    S.ctx.createMediaStreamSource(mic).connect(dest);
+    S.ctx.createMediaStreamSource(new MediaStream(sys.getAudioTracks())).connect(dest);
+    S.stream = dest.stream;
+  }
+  const an = S.ctx.createAnalyser(); an.fftSize = 512; S.an = an;
+  S.ctx.createMediaStreamSource(S.stream).connect(an);
+  const buf = new Uint8Array(an.fftSize);
   (function loop(){
-    if(!S.an) return;
-    S.an.getByteTimeDomainData(buf); let m=0;
+    if(S.an !== an) return;
+    an.getByteTimeDomainData(buf); let m=0;
     for(const v of buf) m = Math.max(m, Math.abs(v-128));
     $('meter').style.width = Math.min(100, m/128*220) + '%';
     requestAnimationFrame(loop);
   })();
 }
 function closeMic(){
+  if(S.raw){ S.raw.forEach(s => s.getTracks().forEach(t=>t.stop())); S.raw = null; }
   if(S.stream){ S.stream.getTracks().forEach(t=>t.stop()); S.stream=null; }
   if(S.ctx){ S.ctx.close().catch(()=>{}); S.ctx=null; }
   S.an = null; $('meter').style.width = '0';
@@ -931,6 +966,10 @@ function engErrText(msg){
 }
 function renderEngine(){
   const wh = S.set.engine==='whisper';
+  $('selSource').value = S.set.source || 'mic';
+  const sh = $('srcHint'), sv = S.set.source || 'mic';
+  sh.style.display = sv==='mic' ? 'none' : 'block';
+  sh.textContent = sv==='mic' ? '' : (wh ? 'La „Înregistrează” browserul îți cere ce partajezi: alege „Tot ecranul” (sau fila întâlnirii) și bifează „Partajează audio din sistem”. Doar Chrome/Edge pe laptop sau desktop; pe Android nu merge. Fără separarea vorbitorilor. Cere acordul participanților.' : 'Audio din sistem merge doar cu motorul 1 (Whisper local).');
   $('selEngine').value = S.set.engine; $('setModel').value = S.set.model; $('setSpot').checked = !!S.set.spotter;
   const box = $('engBox'); box.style.display = wh ? 'block' : 'none';
   if(!wh) return;
@@ -1048,6 +1087,8 @@ async function diag(){
 async function startRec(){
   if(S.wantListening) return;
   const wh = S.set.engine==='whisper';
+  if(!wh && S.set.lang==='auto'){ S.set.lang = 'ro'; renderLangs(); }
+  if(!wh && S.set.source!=='mic'){ note('Audio din sistem merge doar cu motorul 1 (Whisper local). Alege motorul 1 sau sursa „Microfon”.','warn'); return; }
   if(wh){ if(!await ensureModel()) return; }
   else if(!SR){ note('Acest browser nu are recunoaștere vocală (folosește Chrome sau Edge). Poți dicta cu microfonul tastaturii în caseta de text.','err'); return; }
   S.eng = wh ? 'whisper' : 'browser';
@@ -1059,7 +1100,7 @@ async function startRec(){
   const t0 = cleanTopic($('topicIn').value); if(t0) S.vl.setTopic(t0);
   if(S.set.meeting) meetStart();
   renderRec(); $('stamp').textContent = S.startedAt.toLocaleString('ro-RO'); renderLive();
-  try{ await openMic(); }catch(e){ note('Microfon: '+(e.name||e)+' — verifică permisiunea browserului.','warn'); if(wh){ S.wantListening = false; finishRec(); return; } }
+  try{ await openMic(); }catch(e){ note(micErr(e),'warn'); if(wh){ S.wantListening = false; finishRec(); return; } }
   if(wh){
     acquireWake();
     try{ await launchWhisper(); }
@@ -1604,7 +1645,8 @@ $('btnRec').onclick = () => S.wantListening ? stopRec() : startRec();
 $('btnSave').onclick = save;
 $('btnGoSet').onclick = () => { const d = $('setBox'); d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); };
 $('selMode').onchange = e => { if(S.wantListening){ e.target.value = S.set.mode; note('Schimbă regimul după ce oprești înregistrarea.','warn'); return; } S.set.mode = e.target.value; syncMode(); saveSet(); renderCopyMode(); };
-$('selEngine').onchange = e => { if(S.wantListening){ e.target.value = S.set.engine; note('Schimbă motorul după ce oprești înregistrarea.','warn'); return; } S.set.engine = e.target.value; saveSet(); renderEngine(); };
+$('selEngine').onchange = e => { if(S.wantListening){ e.target.value = S.set.engine; note('Schimbă motorul după ce oprești înregistrarea.','warn'); return; } S.set.engine = e.target.value; if(S.set.engine!=='whisper' && S.set.lang==='auto'){ S.set.lang = 'ro'; S.vl.lang = 'ro'; note('Motorul 2 nu are AUTO: limba a revenit pe RO.','warn'); } saveSet(); renderLangs(); renderEngine(); };
+$('selSource').onchange = e => { if(S.wantListening){ e.target.value = S.set.source; note('Schimbă sursa după ce oprești înregistrarea.','warn'); return; } S.set.source = e.target.value; saveSet(); renderEngine(); };
 $('setModel').onchange = e => { if(S.wantListening){ e.target.value = S.set.model; return; } S.set.model = e.target.value; saveSet(); renderEngine(); };
 $('setSpot').onchange = e => { if(S.wantListening){ e.target.checked = !!S.set.spotter; return; } S.set.spotter = e.target.checked; saveSet(); renderEngine(); };
 $('btnPrep').onclick = prepareModel;
@@ -1642,7 +1684,7 @@ $('setAuto').onchange = e => { S.set.autosave = e.target.checked; saveSet(); };
 document.addEventListener('keydown', e => {
   if(e.key==='F2'){ e.preventDefault(); S.wantListening ? stopRec() : startRec(); }
   else if(e.ctrlKey && e.key==='Enter'){ e.preventDefault(); save(); }
-  else if(e.altKey && /^[1-5]$/.test(e.key)){ e.preventDefault(); setLang(Object.keys(LANGS)[+e.key-1]); }
+  else if(e.altKey && /^[1-6]$/.test(e.key)){ e.preventDefault(); setLang(+e.key===6 ? 'auto' : Object.keys(LANGS)[+e.key-1]); }
 });
 window.addEventListener('online', () => { if(isOD()) queueFlush(); outboxFlush(); });
 
@@ -1667,6 +1709,7 @@ async function initStore(){
 }
 $('setDevice').value = S.set.device; $('setPunct').checked = S.set.punct; $('setXlsx').checked = S.set.xlsx; $('setAuto').checked = S.set.autosave;
 if(!SR && S.set.engine==='browser') S.set.engine = 'whisper';
+if(S.set.lang==='auto' && S.set.engine!=='whisper') S.set.lang = 'ro';
 renderLangs(); renderCmds(); renderRec(); renderAll(); renderLive(); renderCopyMode(); renderEngine();
 if(!SR) banner('Acest browser nu are recunoaștere vocală integrată: folosește motorul 1 (Whisper local) sau Chrome/Edge.');
 initStore().catch(e => note('Inițializare: '+e.message,'err'));

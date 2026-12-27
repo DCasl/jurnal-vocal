@@ -25,6 +25,8 @@ button{background:var(--chip);border:1px solid var(--line);border-radius:7px;pad
 button:hover{border-color:var(--acc)}
 select.hl{background:var(--acc);color:var(--accink);border:1px solid var(--acc);border-radius:7px;padding:5px 9px;cursor:pointer;font-weight:500}
 select.hl option{background:#fff;color:#111}
+header a#lnkReadme{font-size:13px;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:5px 11px;background:var(--chip)}
+header a#lnkReadme:hover{border-color:var(--acc)}
 button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 button.rec{background:var(--rec);color:#fff;border-color:var(--rec);font-weight:600;padding:8px 16px}
 button.rec.on{animation:pulse 1.2s infinite}
@@ -66,6 +68,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
   <h1>Jurnal vocal</h1>
   <span class="pill" id="folderPill">folder: neconectat</span>
   <button id="btnGoSet">Mergi la setări</button>
+  <a id="lnkReadme" href="https://github.com/DCasl/jurnal-vocal#readme" target="_blank" rel="noopener noreferrer" title="Descrierea completă a aplicației (GitHub)">Ghid (README)</a>
 </header>
 
 <div class="banner" id="banner"></div>
@@ -110,7 +113,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
   </div>
   <div class="card" id="cleanBox" style="display:none;margin:10px 0 0"></div>
   <div class="note" id="note"></div>
-  <div class="hint kbd">Taste: F2 pornește/oprește · Alt+1…5 schimbă limba (RO, EN, DE, FR, RU) · Ctrl+Enter salvează. Tema se rostește la început: „temă / topic / Thema / thème / тема” + denumirea, apoi pauză.</div>
+  <div class="hint kbd">Taste: F2 pornește/oprește · Alt+1…5 schimbă limba (RO, EN, DE, FR, RU), Alt+6 = AUTO · Ctrl+Enter salvează. Tema se rostește la început: „temă / topic / Thema / thème / тема” + denumirea, apoi pauză.</div>
   <details style="margin-top:10px" id="setBox"><summary>Setări</summary>
     <label>Nume dispozitiv (în numele fișierului): <input type="text" id="setDevice" size="14"></label>
     <label>Stocare: <select id="setStore">

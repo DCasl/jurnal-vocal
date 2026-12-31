@@ -2,7 +2,7 @@
 
 Aplicație web personală (PWA, un singur `index.html`) pentru **loguri de text** cu dată și oră, temă/clasificare și copiere ușoară. Textul poate fi **dictat** (română, engleză, germană, franceză, rusă) sau **scris de la tastatură**. Logurile se păstrează în **OneDrive personal** sau într-un **folder local**, ca fișiere Markdown și tabele Excel lunare.
 
-Adresa publică (GitHub Pages): `https://dcasl.github.io/jurnal-vocal/`
+Adresa publică (GitHub Pages): `https://dcasl.github.io/jurnal-personal/`
 
 Prioritatea de utilizare: laptop (Edge/Chrome). Funcționează și pe telefon (Chrome pe Android) și pe un desktop cu drepturi limitate, fără instalare.
 
@@ -28,14 +28,14 @@ Prioritatea de utilizare: laptop (Edge/Chrome). Funcționează și pe telefon (C
 
 ## 2. Utilizare rapidă
 
-1. Deschide pagina și extinde panoul **Dictare vocală** (e restrâns implicit; își amintește ultima alegere și se deschide singur când pornești dictarea). Alege limba (RO/EN/DE/FR/RU/AUTO).
+1. Deschide pagina și extinde panoul **Dictare** (e restrâns implicit; își amintește ultima alegere și se deschide singur când pornești dictarea). Alege limba (RO/EN/DE/FR/RU/AUTO).
 2. Apasă butonul **On/Off** (sau **F2**) și vorbește. Poți spune la început: „Temă tarife”, pauză scurtă, apoi textul.
 3. Oprește cu **Stop log** (vocal), cu butonul sau cu **F2**.
 4. Salvează cu **Salvează** (sau **Ctrl+Enter**). Opțional, din Setări: salvare automată la oprire.
 
-**Scriere fără voce:** nu folosești On/Off; panoul Dictare vocală poate rămâne restrâns. Scrii textul în ciornă, pui tema în câmpul Temă și salvezi cu Ctrl+Enter. Intrarea ajunge în același format ca una dictată.
+**Scriere fără voce:** nu folosești On/Off; panoul Dictare poate rămâne restrâns. Scrii textul în ciornă, pui tema în câmpul Temă și salvezi cu Ctrl+Enter. Intrarea ajunge în același format ca una dictată.
 
-**Aspect:** pagina este mereu în tema întunecată (Dark), indiferent de tema browserului sau a sistemului. Selectoarele Regim, Motor și Sursă audio au aspectul standard; butonul On/Off și limba aleasă au aceeași culoare de accent.
+**Aspect:** pagina este mereu în tema întunecată (Dark), indiferent de tema browserului sau a sistemului. Câmpurile de text (Temă, ciornă, căutare) au fundal gri, mai deschis decât pagina. Secțiunea **Jurnal** (lista intrărilor, căutare, filtre, copiere) este restrânsă la încărcare; se extinde cu un clic pe titlu. Selectoarele Regim, Motor și Sursă audio au aspectul standard; butonul On/Off și limba aleasă au aceeași culoare de accent.
 
 Scurtături: **F2** pornește/oprește · **Alt+1…5** schimbă limba · **Alt+6** = AUTO · **Ctrl+Enter** salvează.
 
@@ -143,7 +143,7 @@ Numele include ora și dispozitivul ca să nu apară conflicte între dispozitiv
 **Excel lunar**: `Jurnal_AAAA-LL.xlsx` cu coloanele dată, oră, limbă, temă, text, dispozitiv. Se actualizează la salvare dacă e bifată opțiunea din Setări („Actualizează și Excel-ul lunar”) și poate fi citit înapoi de aplicație.
 
 **Unde se salvează**
-- **OneDrive personal**: folderul aplicației (`Aplicații\JurnalVocal`), prin Microsoft Graph, doar cu permisiunea `Files.ReadWrite.AppFolder`. Merge numai cu cont Microsoft personal (autoritate `consumers`).
+- **OneDrive personal**: folderul aplicației (`Aplicații\JurnalPersonal`), prin Microsoft Graph, doar cu permisiunea `Files.ReadWrite.AppFolder`. Merge numai cu cont Microsoft personal (autoritate `consumers`).
 - **Folder local** (Chrome/Edge pe laptop/desktop): se alege din Setări; poate fi un folder din OneDrive-ul sincronizat. Folderul trebuie reautorizat o dată pe sesiune.
 
 **Butoane utile**: *Deschide ultimul tabel*, *Deschide dosarul OneDrive*, *Clean OneDrive space* (listă cu confirmare; șterge duplicate și `.md`-uri deja acoperite de Excel-ul lunar, doar fișiere mai vechi de 60 de zile; ștergerea merge la coșul OneDrive), *Mergi la setări*.
@@ -155,7 +155,7 @@ Numele include ora și dispozitivul ca să nu apară conflicte între dispozitiv
 1. Publică fișierele din repo pe **GitHub Pages** (branch principal, rădăcina). Adresa devine `https://<utilizator>.github.io/<repo>/`.
 2. Pentru OneDrive, înregistrează o aplicație în **Microsoft Entra** (cont personal):
    - tip de platformă: **Single-page application (SPA)**;
-   - Redirect URI: adresa exactă de Pages, cu `/` la final;
+   - Redirect URI: adresa exactă de Pages, cu `/` la final. Dacă redenumești repozitoriul, adresa se schimbă și trebuie adăugat noul redirect URI (altfel conectarea eșuează);
    - permisiuni delegate Microsoft Graph: `Files.ReadWrite.AppFolder`.
 3. În aplicație: Setări → **Client ID Microsoft** → lipești ID-ul aplicației → „OneDrive: neconectat” sus → autentificare.
 4. Pe fiecare dispozitiv: în Setări, dă un **nume dispozitivului** (ex. `laptop`, `birou`, `telefon`) și apasă Enter; fără nume, salvarea e refuzată.

@@ -1,5 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36903619/README.md)
-# Jurnal vocal
+# Jurnal personal
 
 Aplicație web personală (PWA, un singur `index.html`) pentru **loguri de text** cu dată și oră, temă/clasificare și copiere ușoară. Textul poate fi **dictat** (română, engleză, germană, franceză, rusă) sau **scris de la tastatură**. Logurile se păstrează în **OneDrive personal** sau într-un **folder local**, ca fișiere Markdown și tabele Excel lunare.
 
@@ -29,12 +28,14 @@ Prioritatea de utilizare: laptop (Edge/Chrome). Funcționează și pe telefon (C
 
 ## 2. Utilizare rapidă
 
-1. Deschide pagina, alege limba (RO/EN/DE/FR/RU/AUTO).
-2. Apasă **Înregistrează** (sau **F2**) și vorbește. Poți spune la început: „Temă tarife”, pauză scurtă, apoi textul.
+1. Deschide pagina și extinde panoul **Dictare vocală** (e restrâns implicit; își amintește ultima alegere și se deschide singur când pornești dictarea). Alege limba (RO/EN/DE/FR/RU/AUTO).
+2. Apasă butonul **On/Off** (sau **F2**) și vorbește. Poți spune la început: „Temă tarife”, pauză scurtă, apoi textul.
 3. Oprește cu **Stop log** (vocal), cu butonul sau cu **F2**.
 4. Salvează cu **Salvează** (sau **Ctrl+Enter**). Opțional, din Setări: salvare automată la oprire.
 
-**Scriere fără voce:** nu apeși Înregistrează. Scrii textul în ciornă, pui tema în câmpul Temă și salvezi cu Ctrl+Enter. Intrarea ajunge în același format ca una dictată.
+**Scriere fără voce:** nu folosești On/Off; panoul Dictare vocală poate rămâne restrâns. Scrii textul în ciornă, pui tema în câmpul Temă și salvezi cu Ctrl+Enter. Intrarea ajunge în același format ca una dictată.
+
+**Aspect:** pagina este mereu în tema întunecată (Dark), indiferent de tema browserului sau a sistemului. Selectoarele Regim, Motor și Sursă audio au aspectul standard; butonul On/Off și limba aleasă au aceeași culoare de accent.
 
 Scurtături: **F2** pornește/oprește · **Alt+1…5** schimbă limba · **Alt+6** = AUTO · **Ctrl+Enter** salvează.
 
@@ -117,7 +118,7 @@ Echivalentele în română, germană, franceză și rusă se potrivesc aproximat
 ## 6. Sursa audio
 
 - **Microfon** (implicit).
-- **Audio din sistem (ecran / filă)**: la „Înregistrează” browserul întreabă ce partajezi. Alegi „Tot ecranul” (sau fila întâlnirii) și bifezi „Partajează audio din sistem”. Doar Chrome/Edge pe laptop sau desktop. Nu merge pe Android.
+- **Audio din sistem (ecran / filă)**: la pornirea dictării (On) browserul întreabă ce partajezi. Alegi „Tot ecranul” (sau fila întâlnirii) și bifezi „Partajează audio din sistem”. Doar Chrome/Edge pe laptop sau desktop. Nu merge pe Android.
 - **Ambele**: microfon și sistem amestecate într-un singur flux. Pe difuzoare, vocea din sistem poate apărea dublată; pe căști nu.
 - Sursele din sistem merg **doar cu motorul 1**. Nu există separare pe vorbitori. Cere acordul participanților înainte să transcrii o întâlnire.
 

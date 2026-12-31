@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Jurnal vocal</title>
+<title>Jurnal personal</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1f6feb">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#14171c">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#6b7385;--line:#dfe3ea;--acc:#1f6feb;--accink:#fff;--rec:#d6336c;--ok:#1a7f4b;--warn:#b25e00;--err:#c0262d;--chip:#eef1f6}
-@media(prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d222a;--ink:#e8ebf0;--mute:#9aa3b2;--line:#2c333d;--acc:#4c8dff;--accink:#fff;--rec:#f06595;--ok:#4cc38a;--warn:#e0a040;--err:#ff6b6b;--chip:#272d37}}
+:root{color-scheme:dark;--bg:#14171c;--card:#1d222a;--ink:#e8ebf0;--mute:#9aa3b2;--line:#2c333d;--acc:#4c8dff;--accink:#fff;--rec:#f06595;--ok:#4cc38a;--warn:#e0a040;--err:#ff6b6b;--chip:#272d37}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
 .wrap{max-width:980px;margin:0 auto;padding:14px}
@@ -23,12 +23,12 @@ h2{font-size:14px;margin:0 0 8px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:5px 11px;cursor:pointer}
 button:hover{border-color:var(--acc)}
-select.hl{background:var(--acc);color:var(--accink);border:1px solid var(--acc);border-radius:7px;padding:5px 9px;cursor:pointer;font-weight:500}
-select.hl option{background:#fff;color:#111}
 header a#lnkReadme{font-size:13px;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:7px;padding:5px 11px;background:var(--chip)}
 header a#lnkReadme:hover{border-color:var(--acc)}
 button.primary{background:var(--acc);color:var(--accink);border-color:var(--acc)}
-button.rec{background:var(--rec);color:#fff;border-color:var(--rec);font-weight:600;padding:8px 16px}
+button.rec{background:var(--acc);color:var(--accink);border-color:var(--acc);padding:8px 18px;min-width:84px}
+button.rec span{opacity:.55}
+button.rec.on .o-on,button.rec:not(.on) .o-off{opacity:1;font-weight:700}
 button.rec.on{animation:pulse 1.2s infinite}
 button:disabled{opacity:.5;cursor:default}
 @keyframes pulse{50%{opacity:.7}}
@@ -57,7 +57,11 @@ textarea{width:100%;min-height:110px;resize:vertical}
 .entry .acts{margin-left:auto;display:flex;gap:6px}
 .entry .acts button{padding:1px 8px;font-size:12px}
 details summary{cursor:pointer;color:var(--mute)}
-details label{display:block;margin:6px 0}
+#setBox label{display:block;margin:6px 0}
+#dictBox>summary{font-size:14px;font-weight:600;color:var(--ink)}
+#dictBox[open]>summary{margin-bottom:10px}
+#dictBox>summary .pill{margin-left:8px;font-weight:400}
+.sect{margin-bottom:10px}
 @media(max-width:640px){.wrap{padding:8px}h1{font-size:16px}button.rec{width:100%;padding:14px 16px;font-size:16px;order:-1}.kbd{display:none}.meter{order:-1;flex-basis:100%}textarea{min-height:140px}}
 code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-all}
 </style>
@@ -65,7 +69,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
 <body>
 <div class="wrap">
 <header>
-  <h1>Jurnal vocal</h1>
+  <h1>Jurnal personal</h1>
   <span class="pill" id="folderPill">folder: neconectat</span>
   <button id="btnGoSet">Mergi la setări</button>
   <a id="lnkReadme" href="https://github.com/DCasl/jurnal-vocal#readme" target="_blank" rel="noopener noreferrer" title="Descrierea completă a aplicației (GitHub)">Ghid (README)</a>
@@ -73,33 +77,35 @@ code{background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-a
 
 <div class="banner" id="banner"></div>
 
-<section class="card" id="cmdBar">
-  <div class="row" style="margin-bottom:6px"><h2 style="margin:0">Comenzi vocale/acțiuni rapide</h2><span class="pill" id="vlState"></span></div>
-  <div class="row" id="cmds"></div>
-  <div class="hint">Rostește comanda ca frază separată (pauză înainte și după). Butoanele fac același lucru ca vocea.</div>
-</section>
-
-<section class="card">
-  <h2>Dictare</h2>
+<details class="card" id="dictBox">
+  <summary>Dictare vocală <span class="pill" id="dictState"></span></summary>
+  <div class="sect" id="cmdBar">
+    <div class="row" style="margin-bottom:6px"><h2 style="margin:0">Comenzi vocale/acțiuni rapide</h2><span class="pill" id="vlState"></span></div>
+    <div class="row" id="cmds"></div>
+    <div class="hint">Rostește comanda ca frază separată (pauză înainte și după). Butoanele fac același lucru ca vocea.</div>
+  </div>
   <div class="row">
     <div class="row langs" id="langs"></div>
-    <button class="rec" id="btnRec">● Înregistrează (F2)</button>
+    <button class="rec" id="btnRec" aria-pressed="false" title="Pornește/oprește dictarea (F2)"><span class="o-on">On</span>/<span class="o-off">Off</span></button>
     <div class="meter"><i id="meter"></i></div>
   </div>
-  <div class="row" style="margin-top:8px"><label>Regim: <select id="selMode" class="hl"><option value="normal">Dictare în jurnal</option><option value="copy">Copiere (fără salvare)</option><option value="meeting">Meeting notes (transcriere continuă)</option></select></label> <label>Motor: <select id="selEngine" class="hl"><option value="whisper">1 · Whisper local (large-v3-turbo)</option><option value="browser">2 · Recunoaștere browser</option></select></label> <label>Sursă audio: <select id="selSource" class="hl"><option value="mic">Microfon</option><option value="system">Audio din sistem (ecran / filă)</option><option value="both">Ambele (microfon + sistem)</option></select></label><span class="pill" id="copyState"></span><span class="pill" id="meetState"></span></div>
+  <div class="row" style="margin-top:8px"><label>Regim: <select id="selMode"><option value="normal">Dictare în jurnal</option><option value="copy">Copiere (fără salvare)</option><option value="meeting">Meeting notes (transcriere continuă)</option></select></label> <label>Motor: <select id="selEngine"><option value="whisper">1 · Whisper local (large-v3-turbo)</option><option value="browser">2 · Recunoaștere browser</option></select></label> <label>Sursă audio: <select id="selSource"><option value="mic">Microfon</option><option value="system">Audio din sistem (ecran / filă)</option><option value="both">Ambele (microfon + sistem)</option></select></label><span class="pill" id="copyState"></span><span class="pill" id="meetState"></span></div>
   <div class="hint" id="srcHint" style="display:none"></div>
   <div class="hint" id="engBox" style="display:none"><div class="row"><span id="engText"></span><progress id="engProg" max="100" value="0" style="display:none"></progress><button id="btnPrep" class="primary" style="display:none">Descarcă și pregătește modelul</button></div></div>
   <div class="hint" id="meetHint" style="display:none">Meeting notes: transcriere continuă într-o singură intrare, în paragrafe cu oră [HH:MM:SS] (paragraf nou după o pauză de peste 8 secunde). Se salvează automat la fiecare minut în aceeași intrare și final la „Oprește”. Ecranul rămâne aprins. Nu se oprește singur la tăcere. Aplicația nu deosebește vorbitorii.</div>
   <div class="hint" id="copyHint" style="display:none">Regim copiere: textul dictat se copiază automat în clipboard la fiecare pauză și la oprire, ca să-l lipești în alt program. Nu se salvează în OneDrive/folder decât dacă apeși „Salvează în jurnal”.</div>
-  <div class="live" id="live">Apasă „Înregistrează” și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.</div>
+  <div class="live" id="live">Pornește On/Off și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.</div>
+</details>
 
+<section class="card">
+  <h2>Intrare nouă</h2>
   <div class="row" style="margin-bottom:8px">
     <label for="topicIn">Temă:</label>
     <input type="text" id="topicIn" list="topicList" placeholder="Necategorizat" style="flex:1;min-width:180px" autocomplete="off">
     <datalist id="topicList"></datalist>
     <div class="chips" id="topicChips"></div>
   </div>
-  <textarea id="draft" placeholder="Textul dictat apare aici; îl poți corecta înainte de salvare."></textarea>
+  <textarea id="draft" placeholder="Scrie textul aici sau dictează-l; îl poți corecta înainte de salvare."></textarea>
   <div class="row" style="margin-top:8px">
     <button class="primary" id="btnSave">Salvează (Ctrl+Enter)</button>
     <button id="btnClear">Șterge ciorna</button>
@@ -795,7 +801,7 @@ function renderVl(){
 function renderLive(){
   const live = $('live'); live.textContent = '';
   const vl = S.vl, fin = vl.bodySegs().join(' ');
-  if(!fin && !S.interim && !vl.subj.length && !S.listening && !S.wantListening){ live.textContent = 'Apasă „Înregistrează” și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.'; renderVl(); return; }
+  if(!fin && !S.interim && !vl.subj.length && !S.listening && !S.wantListening){ live.textContent = 'Pornește On/Off și spune, de exemplu: „Temă tarife” (pauză scurtă), apoi textul.'; renderVl(); return; }
   if(vl.mode==='subject') live.append(el('b',{},'Subiect nou: '+vl.subjectText()+' '), S.interim);
   else live.append(el('b',{},fin+' '), S.interim);
   renderVl();
@@ -809,8 +815,9 @@ function applySpeech(){
 }
 function renderRec(){
   const b = $('btnRec');
-  b.textContent = S.wantListening ? '■ Oprește' : '● Înregistrează';
   b.classList.toggle('on', S.wantListening);
+  b.setAttribute('aria-pressed', S.wantListening ? 'true' : 'false');
+  const ds = $('dictState'); ds.textContent = S.wantListening ? 'On' : ''; ds.className = S.wantListening ? 'pill ok' : 'pill';
   $('draft').readOnly = S.wantListening;
 }
 /* Regim copiere: textul dictat nu se salvează; se copiază automat în clipboard la fiecare pauză și la oprire. */
@@ -927,7 +934,7 @@ function runCmd(cmd){
   };
   if(!S.wantListening){
     if(cmd==='new' || cmd==='set'){ startRec().then(() => { if(S.wantListening) act(); }); return; }
-    note('Comanda are sens doar în timpul înregistrării: apasă mai întâi „Înregistrează”.','warn'); return;
+    note('Comanda are sens doar în timpul înregistrării: pornește mai întâi dictarea (On/Off).','warn'); return;
   }
   act();
 }
@@ -972,7 +979,7 @@ function renderEngine(){
   $('selSource').value = S.set.source || 'mic';
   const sh = $('srcHint'), sv = S.set.source || 'mic';
   sh.style.display = sv==='mic' ? 'none' : 'block';
-  sh.textContent = sv==='mic' ? '' : (wh ? 'La „Înregistrează” browserul îți cere ce partajezi: alege „Tot ecranul” (sau fila întâlnirii) și bifează „Partajează audio din sistem”. Doar Chrome/Edge pe laptop sau desktop; pe Android nu merge. Fără separarea vorbitorilor. Cere acordul participanților.' : 'Audio din sistem merge doar cu motorul 1 (Whisper local).');
+  sh.textContent = sv==='mic' ? '' : (wh ? 'La pornirea dictării (On) browserul îți cere ce partajezi: alege „Tot ecranul” (sau fila întâlnirii) și bifează „Partajează audio din sistem”. Doar Chrome/Edge pe laptop sau desktop; pe Android nu merge. Fără separarea vorbitorilor. Cere acordul participanților.' : 'Audio din sistem merge doar cu motorul 1 (Whisper local).');
   $('selEngine').value = S.set.engine; $('setModel').value = S.set.model; $('setSpot').checked = !!S.set.spotter;
   const box = $('engBox'); box.style.display = wh ? 'block' : 'none';
   if(!wh) return;
@@ -1103,8 +1110,12 @@ async function diag(){
   out.textContent = L.join('\n');
 }
 
+/* La pornirea dictării panoul se deschide singur (progresul modelului și erorile sunt în el), fără să schimbe alegerea memorată. */
+let dictAuto = false;
+function openDict(){ const d = $('dictBox'); if(!d.open){ dictAuto = true; d.open = true; } }
 async function startRec(){
   if(S.wantListening) return;
+  openDict();
   const wh = S.set.engine==='whisper';
   if(!wh && S.set.lang==='auto'){ S.set.lang = 'ro'; renderLangs(); }
   if(!wh && S.set.source!=='mic'){ note('Audio din sistem merge doar cu motorul 1 (Whisper local). Alege motorul 1 sau sursa „Microfon”.','warn'); return; }
@@ -1661,6 +1672,8 @@ function renderStoreUi(){
   const opt = $('setStore').querySelector('option[value="local"]'); if(opt) opt.disabled = !HAS_FS;
 }
 $('btnRec').onclick = () => S.wantListening ? stopRec() : startRec();
+$('dictBox').open = !!S.set.dictOpen;
+$('dictBox').addEventListener('toggle', () => { if(dictAuto){ dictAuto = false; return; } S.set.dictOpen = $('dictBox').open; saveSet(); });
 $('btnSave').onclick = save;
 $('btnGoSet').onclick = () => { const d = $('setBox'); d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); };
 $('selMode').onchange = e => { if(S.wantListening){ e.target.value = S.set.mode; note('Schimbă regimul după ce oprești înregistrarea.','warn'); return; } S.set.mode = e.target.value; syncMode(); saveSet(); renderCopyMode(); };

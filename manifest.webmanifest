@@ -1,12 +1,12 @@
 {
-  "name": "Jurnal vocal",
+  "name": "Jurnal personal",
   "short_name": "Jurnal",
-  "description": "Jurnal personal din voce (ro, en, de, fr, ru), salvat în OneDrive",
+  "description": "Jurnal personal scris sau dictat (ro, en, de, fr, ru), salvat în OneDrive",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#14171c",
-  "theme_color": "#1f6feb",
+  "theme_color": "#14171c",
   "lang": "ro",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
